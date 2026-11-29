@@ -1,0 +1,40 @@
+# CrowdRead
+
+**A local-first, evidence-informed DJ set planner and musical energy simulator.**
+
+CrowdRead helps DJs explore how track structure, tension and release, transitions, pacing and recovery might shape the experience of a set. Drum & bass is the initial validation domain; other genres require separate evidence and evaluation.
+
+> Development status: foundation and research. CrowdRead is not yet a validated predictor of real-world audience behavior.
+
+## Planned experience
+
+- Import local tracks; inspect waveform, tempo candidates, beat grid, key, loudness, spectral features and editable structural cues.
+- Visualize musical tension, release, groove and intensity separately, rather than equating loudness with audience enjoyment.
+- Plan actual played portions, cue points, tempo changes, overlapping transitions and double drops.
+- Compare set versions, lock tracks, choose artistic goals and evaluate alternative sequencing.
+- Explore plausible audience-response scenarios with adjustable context and uncertainty.
+- Export cue sheets and portable projects; compare plans with actual set history and optional private feedback.
+
+## Principles
+
+- Static GitHub Pages application, with local audio processing and no required backend or account.
+- Music analysis, listener-response hypotheses and observed crowd feedback are distinct evidence layers.
+- No numerical confidence claims until calibrated on appropriate held-out data. Unvalidated scenario ranges are labeled as such.
+- Manual correction and DJ intent take priority over automatic recommendations.
+- No upload of audio, filenames, set history or feedback by default; share and export explicitly.
+- Source and model versions, provenance, limitations and reproducible evaluation accompany each result.
+
+## Documentation
+
+- [Product and engineering specification](docs/SPECIFICATION.md)
+- [Research evidence and gaps](docs/RESEARCH.md)
+- [Validation protocol](docs/VALIDATION.md)
+- [Implementation roadmap](docs/ROADMAP.md)
+
+## Development
+
+The project begins with research and specification. A static browser prototype and reproducible synthetic fixtures are the first engineering milestones. No working analysis engine or live deployment is claimed yet.
+
+Planned Pages address (once configured): https://djshellshoxxx.github.io/CrowdRead/
+
+License: to be selected by the repository owner. External code, models, datasets and audio require separate license verification.
