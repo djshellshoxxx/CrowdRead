@@ -1,5 +1,6 @@
 import { buildSetPlan, sourceAt, moveOccurrence, removeOccurrence } from "./set-plan.mjs";
 import "./set-planner.css";
+import {createAudition} from "./audition-ui.js";
 import {transitionBands,BAND_REPORT_VERSION} from "./transition-bands.mjs";
 import {encodeSetProject,decodeSetProject,PROJECT_MAX_BYTES,allocateSetId} from "./set-project.mjs";
 
@@ -22,6 +23,7 @@ export function createSetPlanner(){
  const footer=document.querySelector("main > footer");if(!footer)throw Error("Missing set planner insertion point");footer.before(section);
  const $=id=>section.querySelector("#"+id);
  const rows=$("plan-rows"),canvas=$("plan-chart"),ctx=canvas.getContext("2d"),mode=$("plan-mode"),scrub=$("plan-time"),play=$("plan-play"),speed=$("plan-speed"),reduced=matchMedia("(prefers-reduced-motion: reduce)");
+ const audition=createAudition(section);
  let palette=themeColors();
  let colors=[palette.aqua,palette.violet,palette.gold,palette.coral,palette.accent,palette.muted];
  const assets=new Map();let current=null,items=[],plan=buildSetPlan(assets,[]),serial=0,time=0,raf=0,last=0,lastDraw=0,playing=false,animationGeneration=0,revision=0,importGeneration=0;
@@ -93,7 +95,7 @@ export function createSetPlanner(){
   $("plan-count").textContent=String(items.length);$("plan-duration").textContent=clock(plan.duration);$("plan-overlap").textContent=number(plan.overlapSec)+" s";
   $("plan-clear").disabled=!items.length;$("plan-export").disabled=!items.length;$("plan-save").disabled=!items.length;play.disabled=!items.length;scrub.disabled=!items.length;scrub.max=String(plan.duration);
   $("plan-add").disabled=!current||items.length>=50;
-  tableRows();renderTransitions();inspect(time);draw();
+  tableRows();renderTransitions();audition.update(plan,assets);inspect(time);draw();
  }
  function inspect(value){time=clamp(Number.isFinite(value)?value:0,0,plan.duration);scrub.value=String(time);$("plan-clock").textContent=clock(time)+" / "+clock(plan.duration);
   const active=$("plan-active");active.replaceChildren();

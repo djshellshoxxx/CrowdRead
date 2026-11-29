@@ -141,6 +141,20 @@ try{
   await page.getByLabel("Lock track 2",{exact:true}).check();
   assert.ok(await page.getByLabel("Remove track 1",{exact:true}).isDisabled());
   await page.getByLabel("Lock track 2",{exact:true}).uncheck();
+  // Actual offline A/B render from explicit local re-link, then invalidate on edits.
+  await page.locator("#audition-a").setInputFiles(fixture());
+  await page.locator("#audition-b").setInputFiles(fixture());
+  await page.locator("#audition-curve").selectOption("equal-power");
+  await page.locator("#audition-render").click();
+  await page.waitForFunction(()=>!document.querySelector("#audition-results").hidden);
+  assert.match(await page.locator("#audition-metrics").innerText(),/samples above full scale/);
+  assert.match(await page.locator("#audition-status").innerText(),/Source identity unverified/);
+  assert.ok((await page.locator("#audition-original").getAttribute("src")).startsWith("blob:"));
+  await page.locator("#audition-offset").fill("1");await page.locator("#audition-offset").press("Tab");
+  assert.ok(await page.locator("#audition-results").isHidden());
+  assert.equal(await page.locator("#audition-original").getAttribute("src"),null);
+  await page.locator("#audition-clear").click();
+  assert.ok(await page.locator("#audition-render").isDisabled());
   const planDownload=page.waitForEvent("download");await page.locator("#plan-export").click();
   const planReport=JSON.parse(await readFile(await (await planDownload).path(),"utf8"));
   assert.equal(planReport.occurrences.length,2);assert.equal(planReport.durationSec,8);assert.equal(planReport.timelineKind,"planned-source-only");assert.ok(!("frames" in planReport.occurrences[0]));

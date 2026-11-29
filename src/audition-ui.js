@@ -1,0 +1,49 @@
+import {auditionWindow,decodeDeck,renderAudition,neutral,sharedAttenuation,encodeWav,MAX_SAMPLES} from "./audition.mjs";
+
+export function createAudition(host){
+ const panel=document.createElement("section");panel.className="plan-audition";
+ panel.innerHTML='<h3>Local transition audition · experimental</h3><p class="hint">Choose the exact two local source files again. Duration is checked, but recording identity is not verified; confirm the versions yourself. 44.1 kHz stereo, rate changes pitch, no pitch lock. Compare a neutral linear fade against editable EQ and fade on up to 30 seconds of overlap. Rendered sample peaks are not true peak, loudness or preference. Preview audio is attenuated equally for both versions; start at low listening volume.</p><div class="plan-fields"><label class="plan-field">Transition<select id="audition-pair"></select></label><label class="plan-field">Offset into overlap (s)<input id="audition-offset" type="number" min="0" value="0" step="any"></label><label class="plan-field">Outgoing local audio<input id="audition-a" type="file" accept="audio/*,.flac,.ogg,.wav,.mp3"></label><label class="plan-field">Incoming local audio<input id="audition-b" type="file" accept="audio/*,.flac,.ogg,.wav,.mp3"></label><label class="plan-field">Treatment fade<select id="audition-curve"><option value="linear">Linear</option><option value="equal-power">Equal power</option></select></label></div><div id="audition-eq" class="plan-fields"></div><div class="controls"><button type="button" id="audition-render">Render A/B locally</button><button type="button" id="audition-clear">Clear audio / cancel result</button></div><p id="audition-status" role="status" class="hint"></p><div id="audition-results" hidden><p id="audition-metrics"></p><label for="audition-original">A — neutral linear</label><audio id="audition-original" controls preload="metadata"></audio><label for="audition-treated">B — adjusted</label><audio id="audition-treated" controls preload="metadata"></audio></div>';
+ host.append(panel);
+ const $=id=>panel.querySelector("#audition-"+id),pair=$("pair"),offset=$("offset"),a=$("a"),b=$("b"),render=$("render"),clear=$("clear"),result=$("results"),status=$("status"),players=[$("original"),$("treated")];
+ let pairs=[],generation=0,busy=false,urls=[];
+ const settings=[{},{}];
+ for(let i=0;i<2;i++)for(const [key,label] of [["gain","Trim"],["low","Low shelf 150 Hz"],["mid","Mid peak 650 Hz"],["high","High shelf 2 kHz"]]){
+  const field=document.createElement("label");field.className="plan-field";field.textContent=(i?"Incoming ":"Outgoing ")+label+" (dB)";
+  const input=document.createElement("input");input.type="number";input.min="-24";input.max="6";input.step="1";input.value="0";settings[i][key]=input;field.append(input);$("eq").append(field);
+ }
+ function enable(){render.disabled=busy||!pairs.length||!a.files?.length||!b.files?.length;}
+ function discard(message){generation++;for(const p of players){p.pause();p.removeAttribute("src");p.load();}for(const u of urls)URL.revokeObjectURL(u);urls=[];result.hidden=true;status.textContent=message;enable();}
+ function reset(message){a.value="";b.value="";discard(message);}
+ function select(){offset.value="0";offset.max=String(Math.max(0,(pairs[Number(pair.value)]?.b.overlap??0)-.001));reset(pairs.length?"Select both exact local source files.":"Add a transition with positive overlap.");}
+ pair.addEventListener("change",select);
+ for(const control of [a,b,offset,$("curve"),...settings.flatMap(Object.values)])control.addEventListener("change",()=>discard("Settings changed; render again."));
+ clear.addEventListener("click",()=>reset(busy?"Result cancelled; current browser decode/render must finish before another job.":"Local audio cleared."));
+ for(const [i,p] of players.entries())p.addEventListener("play",()=>{players[1-i].pause();document.querySelector("#preview")?.pause();});
+ document.querySelector("#preview")?.addEventListener("play",()=>players.forEach(p=>p.pause()));
+ render.addEventListener("click",async()=>{
+  if(busy||!a.files?.[0]||!b.files?.[0])return;
+  const selected=pairs[Number(pair.value)];if(!selected)return;
+  const first=a.files[0],second=b.files[0];
+  discard("Decoding local sources…");const run=generation;busy=true;enable();
+  try{
+   const window=auditionWindow(selected.a,selected.b,offset.valueAsNumber),treatment={curve:$("curve").value,decks:settings.map(d=>Object.fromEntries(Object.entries(d).map(([k,v])=>[k,v.valueAsNumber])))};
+   const one=await decodeDeck(first,selected.durationA);if(run!==generation)return;
+   const two=await decodeDeck(second,selected.durationB,MAX_SAMPLES-one.length*one.numberOfChannels);if(run!==generation)return;
+   status.textContent="Rendering neutral and adjusted excerpts…";
+   const original=await renderAudition([one,two],window,{curve:"linear",decks:[neutral(),neutral()]});if(run!==generation)return;
+   const treated=await renderAudition([one,two],window,treatment);if(run!==generation)return;
+   const attenuation=sharedAttenuation(original.metrics.peak,treated.metrics.peak);
+   const rendered=[original,treated];
+   for(const [i,x] of rendered.entries()){const u=URL.createObjectURL(new Blob([encodeWav(x.channels,attenuation)],{type:"audio/wav"}));urls.push(u);players[i].src=u;}
+   const fmt=m=>(m.peakDbfs===null?"silence":m.peakDbfs.toFixed(2)+" dBFS sample peak")+"; "+m.overFullScaleSamples+" samples above full scale";
+   $("metrics").textContent="A: "+fmt(original.metrics)+" | B: "+fmt(treated.metrics)+" | Shared preview gain "+(20*Math.log10(attenuation)).toFixed(2)+" dB. Values measured before preview attenuation.";
+   result.hidden=false;status.textContent="Rendered "+window.seconds.toFixed(2)+" s locally. Source identity unverified.";
+  }catch(e){if(run===generation)discard("Audition not rendered: "+e.message);}
+  finally{busy=false;enable();}
+ });
+ return {update(plan,assets){
+  pairs=plan.spans.slice(1).flatMap((s,i)=>s.overlap>0?[{a:plan.spans[i],b:s,durationA:assets.get(plan.spans[i].assetId).overview.duration,durationB:assets.get(s.assetId).overview.duration}]:[]);
+  pair.replaceChildren();for(const [i,x] of pairs.entries()){const opt=document.createElement("option");opt.value=String(i);opt.textContent=x.a.name+" → "+x.b.name;pair.append(opt);}
+  pair.disabled=!pairs.length;select();
+ }};
+}
