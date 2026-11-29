@@ -6,7 +6,7 @@ export const en = {
   noTrack:"No track selected",track:(name:string)=>"Track: "+name,
   featureProgress:(n:number)=>"Analyzing features · "+n+"% of feature stage",
   saved:"Workspace preferences saved locally",defaults:"Default workspace preferences · not yet saved",unavailable:"Preferences session only · local storage unavailable",
-  project:(n:number)=>"Audio, technique reviews and "+n+" observation"+(n===1?"":"s")+": session only. Export observations before leaving.",
+  project:(n:number)=>"Audio, set plans, technique reviews and "+n+" observation"+(n===1?"":"s")+": session only. Export observations before leaving.",
   storageUnknown:"Browser storage estimate unavailable",
   storage:(usage:string,quota:string)=>"Origin storage estimate: "+usage+" / "+quota+" MiB (all apps on this origin)",
   theme:(name:string)=>"Theme: "+name,

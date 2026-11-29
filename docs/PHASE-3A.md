@@ -1,6 +1,6 @@
 # Phase 3A — workspace foundations (incremental implementation)
  
-Scope: the Phase 0 workbench is the available engine. Do not unlock Phase 3B or claim a crowd simulator, setlist, multi-track batch, IndexedDB project save, calibrated confidence or complete translation. Preserve all analysis, Technique Intelligence and Set Quality Lab functionality. This branch covers the existing single-track lifecycle and shared presentation primitives first.
+Scope: the Phase 0 workbench is the available engine. Do not unlock Phase 3B or claim a crowd simulator, complete setlist editor, multi-track batch, IndexedDB project save, calibrated confidence or complete translation. Preserve all analysis, Technique Intelligence and Set Quality Lab functionality. This branch covers the existing single-track lifecycle and shared presentation primitives first.
 
 ## Research and rationale
 
@@ -56,8 +56,10 @@ Desktop >1100 CSS px: header/theme then grid with library (200/240/290px), minma
 
 ## Remaining 3A gate
 
-E1: real multi-track library/filtering and contextual track/transition inspector depend on core timeline; transport is currently native single-track playback, not a sticky global set transport. E2: only the existing single-file job has lifecycle progress and retry; full batch/low-confidence reporting depends on qualified analysis and multi-track scheduling. E3: preference persistence is real; no project IndexedDB store exists, origin usage is honestly labeled, observations still require export. K1: four theme token sets and chart colors, full contrast/device review pending. L1: keyboard baseline and existing data table; manual accessibility audit pending. L2: new dynamic workspace/analysis strings centralized; existing static HTML, visual labels and Set Quality Lab still need migration before full i18n. Owner confirmation required before Phase 3B.
+E1: manual source timeline now exists; real multi-track library/filtering and contextual track/transition inspector remain incomplete; transport is currently native single-track playback, not a sticky global set transport. E2: only the existing single-file job has lifecycle progress and retry; full batch/low-confidence reporting depends on qualified analysis and multi-track scheduling. E3: preference persistence is real; no project IndexedDB store exists, origin usage is honestly labeled, observations still require export. K1: four theme token sets and chart colors, full contrast/device review pending. L1: keyboard baseline and existing data table; manual accessibility audit pending. L2: new dynamic workspace/analysis strings centralized; existing static HTML, visual labels and Set Quality Lab still need migration before full i18n. Owner confirmation required before Phase 3B.
 
 ## Concurrent integration
 
 Reconciled against main 7d0891a09a293c7255c403836ae2486df00756a4, preserving the concurrent Technique Intelligence implementation and its tests. The technique canvases now follow shared palette tokens. Existing analysis worker candidate replies remain wired through the original inspector.
+
+Reconciled again against main 2d09db80b25d08fd6a74321267a01eab692c23d6. Preserved the new manual set planner, DEAM evidence card, source-aligned metrics, planner export and all existing planner regression assertions. The planner uses the shared theme palette; its session-only plan is included in the truthful save indicator. No calibrated crowd prediction is enabled.

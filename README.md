@@ -58,4 +58,4 @@ The local audio workbench adds reviewable acoustic candidates and annotations fo
 
 ### Workspace foundations (Phase 3A, incremental)
 
-See [Phase 3A workspace design and acceptance checklist](docs/PHASE-3A.md). The shell work extends the existing Phase 0 single-track analyzer without enabling unimplemented crowd or setlist features.
+See [Phase 3A workspace design and acceptance checklist](docs/PHASE-3A.md). The shell work extends the existing Phase 0 single-track analyzer while retaining the manual source timeline and without enabling unimplemented crowd features.
