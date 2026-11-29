@@ -55,3 +55,7 @@ Can musical structure and acoustic descriptors support accurate event analysis? 
 
 ## R8 — music theory, spectral blending and mix quality (owner extension)
 See [Mix Intelligence](MIX_INTELLIGENCE.md) for the focused evidence review and normative design: automated DnB DJ research, local consonance and roughness, temporal masking, frequency complementarity, EQ and loudness, listening-comfort proxies, codec compatibility and controlled transition validation. This extends the original research without treating studio multitrack results as direct DJ-mix evidence or file brightness as hearing injury.
+
+
+## Additional verified research — cue selection and groove
+See [groove and cue validation](research/GROOVE_AND_CUE_VALIDATION.md) and [EDM-CUE aggregate results](research/EDM_CUE_AGGREGATE.json): five completed metadata/annotation dataset analyses in total including prior MusAV, FME-24, DEAM and Raveform; the EDM-CUE checksum-verified benchmark uses 4,709 usable unique tracks and distinguishes the byte-identical validation/test split. A 16-bar candidate prior with reference beat grids is an annotation-retrieval baseline, not validated audio or crowd prediction. Lucerne groove and rhythmic-layer research and MED mix-preference evidence add a validation plan, but their raw data remain unverified in this session.
