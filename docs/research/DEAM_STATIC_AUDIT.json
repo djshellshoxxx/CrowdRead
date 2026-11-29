@@ -1,0 +1,128 @@
+{
+  "dataset": "DEAM",
+  "official": "https://cvml.unige.ch/databases/DEAM/",
+  "source": "https://github.com/Kuhakuma/multimodal-music-emotion-recognition",
+  "revision": "622bca8b4a7930327250527de95155d0da81fcaf",
+  "files": [
+    {
+      "path": "static_annotations_averaged_songs_1_2000.csv",
+      "blob": "496b4c5737d4c0db8d091c442fdaa1a51908bca9"
+    },
+    {
+      "path": "static_annotations_averaged_songs_2000_2058.csv",
+      "blob": "b34ecd56639baa75d12fee55ab7deabe62eb7539"
+    }
+  ],
+  "method": "Exploratory static annotation audit using two publicly accessible mirrored CSVs, not independently checked byte-for-byte against official archive. Descriptive summaries of song-level mean and within-song annotator SD; cohort 2001–2058 includes annotated mean extrema. Oracle regression fits valence from HUMAN-rated arousal in first CSV and evaluates second CSV, not a model of audio or a guaranteed artist-disjoint split. No model weights or source rows redistributed.",
+  "all": {
+    "songs": 1802,
+    "arousal": {
+      "meanRating": 4.814028856825752,
+      "betweenSongSD": 1.2818313650577684,
+      "meanAnnotatorSD": 1.4627192008878973,
+      "medianAnnotatorSD": 1.48,
+      "annotatorSDAtLeast1": 1620,
+      "annotatorSDAtLeast2": 134,
+      "ratingRange": [
+        1.6,
+        8.1
+      ]
+    },
+    "valence": {
+      "meanRating": 4.904145394006664,
+      "betweenSongSD": 1.1739138210344682,
+      "meanAnnotatorSD": 1.5023640399555978,
+      "medianAnnotatorSD": 1.5,
+      "annotatorSDAtLeast1": 1603,
+      "annotatorSDAtLeast2": 199,
+      "ratingRange": [
+        1.6,
+        8.4
+      ]
+    },
+    "meanRatingPearson": 0.5700260639579701
+  },
+  "first": {
+    "songs": 1744,
+    "arousal": {
+      "meanRating": 4.812603211009176,
+      "betweenSongSD": 1.2889983891167751,
+      "meanAnnotatorSD": 1.4667775229357742,
+      "medianAnnotatorSD": 1.48,
+      "annotatorSDAtLeast1": 1574,
+      "annotatorSDAtLeast2": 131,
+      "ratingRange": [
+        1.6,
+        8.1
+      ]
+    },
+    "valence": {
+      "meanRating": 4.903491972477069,
+      "betweenSongSD": 1.1735837243090412,
+      "meanAnnotatorSD": 1.5219495412843973,
+      "medianAnnotatorSD": 1.51,
+      "annotatorSDAtLeast1": 1578,
+      "annotatorSDAtLeast2": 199,
+      "ratingRange": [
+        1.6,
+        8.4
+      ]
+    },
+    "meanRatingPearson": 0.5880526910619357
+  },
+  "second": {
+    "songs": 58,
+    "arousal": {
+      "meanRating": 4.856896551724137,
+      "betweenSongSD": 1.042672638308767,
+      "meanAnnotatorSD": 1.3406896551724135,
+      "medianAnnotatorSD": 1.36,
+      "annotatorSDAtLeast1": 46,
+      "annotatorSDAtLeast2": 3,
+      "ratingRange": [
+        3,
+        7
+      ]
+    },
+    "valence": {
+      "meanRating": 4.923793103448276,
+      "betweenSongSD": 1.1836280106260773,
+      "meanAnnotatorSD": 0.913448275862069,
+      "medianAnnotatorSD": 0.925,
+      "annotatorSDAtLeast1": 25,
+      "annotatorSDAtLeast2": 0,
+      "ratingRange": [
+        3,
+        7.2
+      ]
+    },
+    "meanRatingPearson": -0.08103274345079017
+  },
+  "observedExtremaSecondCohort": {
+    "arousal": {
+      "n": 58,
+      "meanSpan": 2.811551724137931,
+      "medianSpan": 2.55,
+      "spanAtLeast3": 20
+    },
+    "valence": {
+      "n": 58,
+      "meanSpan": 2.0548275862068963,
+      "medianSpan": 1.7999999999999998,
+      "spanAtLeast3": 9
+    }
+  },
+  "oracleArousalToValence": {
+    "train": 1744,
+    "test": 58,
+    "slope": 0.5353994800096675,
+    "constantMeanBaseline": {
+      "mae": 1.0301040018981333,
+      "rmse": 1.1838020964068932
+    },
+    "linearFromHumanArousalRating": {
+      "mae": 1.1294908845205271,
+      "rmse": 1.348966901959656
+    }
+  }
+}
