@@ -1,0 +1,483 @@
+{
+  "dataset": "MusAV",
+  "source": "https://github.com/MTG/musav-dataset",
+  "revision": "09139aec8f0fca457e107c076cb91e05df8d6c71",
+  "method": "Untrained comparator: higher integrated loudness (EBU R128 LUFS) predicts higher rating; excludes reference ties and prediction ties, reports coverage. Cluster bootstrap by triplet, 2000 replicates, LCG seed 911. Research aggregate only; no audio or rows redistributed.",
+  "files": [
+    {
+      "path": "data/audio.ebur128",
+      "blob": "05782f425b016462130240b627699facf4a9e3f9"
+    },
+    {
+      "path": "data/annotations/annotations.arousal.all.agreement.gt",
+      "blob": "ee329deb9d6d96de7c10357b89a784c847b240f4"
+    },
+    {
+      "path": "data/annotations/annotations.arousal.all.agreement.gt.ct",
+      "blob": "9ab8bf3a94d75ca9c0eba9dd56a47631ef589a98"
+    },
+    {
+      "path": "data/annotations/annotations.arousal.all.agreement.gt.ct.fa",
+      "blob": "8f87bb9ee06dedc1e13a54f46457d9c9d461998e"
+    },
+    {
+      "path": "data/annotations/annotations.valence.all.agreement.gt.ct",
+      "blob": "b64148ceb78537dabfc35e1d048fd0da746c555f"
+    },
+    {
+      "path": "data/genres.chunk_000-006.jsonl",
+      "blob": "1358208f8df2f7f9c28e4c989e332b3aaf3d07a3"
+    }
+  ],
+  "dnbTaggedTracks": 1,
+  "results": [
+    {
+      "path": "data/annotations/annotations.arousal.all.agreement.gt",
+      "all": {
+        "total": 1448,
+        "truthTies": 191,
+        "missing": 0,
+        "predictionTies": 0,
+        "correct": 863,
+        "incorrect": 394,
+        "delta": [
+          {
+            "n": 221,
+            "c": 110
+          },
+          {
+            "n": 378,
+            "c": 244
+          },
+          {
+            "n": 658,
+            "c": 509
+          }
+        ],
+        "clusters": 618,
+        "accuracy": 0.6865552903739062,
+        "clusterBootstrap95": [
+          0.6590909090909091,
+          0.712955779674166
+        ]
+      },
+      "sameGenre": {
+        "total": 317,
+        "truthTies": 102,
+        "missing": 0,
+        "predictionTies": 0,
+        "correct": 130,
+        "incorrect": 85,
+        "delta": [
+          {
+            "n": 49,
+            "c": 23
+          },
+          {
+            "n": 77,
+            "c": 50
+          },
+          {
+            "n": 89,
+            "c": 57
+          }
+        ],
+        "clusters": 112,
+        "accuracy": 0.6046511627906976,
+        "clusterBootstrap95": [
+          0.535,
+          0.6698113207547169
+        ]
+      },
+      "global": {
+        "total": 1131,
+        "truthTies": 89,
+        "missing": 0,
+        "predictionTies": 0,
+        "correct": 733,
+        "incorrect": 309,
+        "delta": [
+          {
+            "n": 172,
+            "c": 87
+          },
+          {
+            "n": 301,
+            "c": 194
+          },
+          {
+            "n": 569,
+            "c": 452
+          }
+        ],
+        "clusters": 506,
+        "accuracy": 0.7034548944337812,
+        "clusterBootstrap95": [
+          0.6727622714148219,
+          0.7340324118207817
+        ]
+      },
+      "dnbBoth": {
+        "total": 0,
+        "truthTies": 0,
+        "missing": 0,
+        "predictionTies": 0,
+        "correct": 0,
+        "incorrect": 0,
+        "delta": [
+          {
+            "n": 0,
+            "c": 0
+          },
+          {
+            "n": 0,
+            "c": 0
+          },
+          {
+            "n": 0,
+            "c": 0
+          }
+        ],
+        "clusters": 0,
+        "accuracy": null,
+        "clusterBootstrap95": null
+      }
+    },
+    {
+      "path": "data/annotations/annotations.arousal.all.agreement.gt.ct",
+      "all": {
+        "total": 738,
+        "truthTies": 93,
+        "missing": 0,
+        "predictionTies": 0,
+        "correct": 453,
+        "incorrect": 192,
+        "delta": [
+          {
+            "n": 118,
+            "c": 55
+          },
+          {
+            "n": 192,
+            "c": 130
+          },
+          {
+            "n": 335,
+            "c": 268
+          }
+        ],
+        "clusters": 238,
+        "accuracy": 0.7023255813953488,
+        "clusterBootstrap95": [
+          0.6620795107033639,
+          0.7418351477449455
+        ]
+      },
+      "sameGenre": {
+        "total": 162,
+        "truthTies": 45,
+        "missing": 0,
+        "predictionTies": 0,
+        "correct": 72,
+        "incorrect": 45,
+        "delta": [
+          {
+            "n": 25,
+            "c": 12
+          },
+          {
+            "n": 41,
+            "c": 28
+          },
+          {
+            "n": 51,
+            "c": 32
+          }
+        ],
+        "clusters": 47,
+        "accuracy": 0.6153846153846154,
+        "clusterBootstrap95": [
+          0.5181818181818182,
+          0.7068965517241379
+        ]
+      },
+      "global": {
+        "total": 576,
+        "truthTies": 48,
+        "missing": 0,
+        "predictionTies": 0,
+        "correct": 381,
+        "incorrect": 147,
+        "delta": [
+          {
+            "n": 93,
+            "c": 43
+          },
+          {
+            "n": 151,
+            "c": 102
+          },
+          {
+            "n": 284,
+            "c": 236
+          }
+        ],
+        "clusters": 191,
+        "accuracy": 0.7215909090909091,
+        "clusterBootstrap95": [
+          0.6793168880455408,
+          0.762906309751434
+        ]
+      },
+      "dnbBoth": {
+        "total": 0,
+        "truthTies": 0,
+        "missing": 0,
+        "predictionTies": 0,
+        "correct": 0,
+        "incorrect": 0,
+        "delta": [
+          {
+            "n": 0,
+            "c": 0
+          },
+          {
+            "n": 0,
+            "c": 0
+          },
+          {
+            "n": 0,
+            "c": 0
+          }
+        ],
+        "clusters": 0,
+        "accuracy": null,
+        "clusterBootstrap95": null
+      }
+    },
+    {
+      "path": "data/annotations/annotations.arousal.all.agreement.gt.ct.fa",
+      "all": {
+        "total": 519,
+        "truthTies": 25,
+        "missing": 0,
+        "predictionTies": 0,
+        "correct": 363,
+        "incorrect": 131,
+        "delta": [
+          {
+            "n": 89,
+            "c": 42
+          },
+          {
+            "n": 136,
+            "c": 101
+          },
+          {
+            "n": 269,
+            "c": 220
+          }
+        ],
+        "clusters": 227,
+        "accuracy": 0.7348178137651822,
+        "clusterBootstrap95": [
+          0.6894409937888198,
+          0.7763975155279503
+        ]
+      },
+      "sameGenre": {
+        "total": 97,
+        "truthTies": 20,
+        "missing": 0,
+        "predictionTies": 0,
+        "correct": 47,
+        "incorrect": 30,
+        "delta": [
+          {
+            "n": 15,
+            "c": 6
+          },
+          {
+            "n": 28,
+            "c": 21
+          },
+          {
+            "n": 34,
+            "c": 20
+          }
+        ],
+        "clusters": 44,
+        "accuracy": 0.6103896103896104,
+        "clusterBootstrap95": [
+          0.4868421052631579,
+          0.7397260273972602
+        ]
+      },
+      "global": {
+        "total": 422,
+        "truthTies": 5,
+        "missing": 0,
+        "predictionTies": 0,
+        "correct": 316,
+        "incorrect": 101,
+        "delta": [
+          {
+            "n": 74,
+            "c": 36
+          },
+          {
+            "n": 108,
+            "c": 80
+          },
+          {
+            "n": 235,
+            "c": 200
+          }
+        ],
+        "clusters": 183,
+        "accuracy": 0.7577937649880095,
+        "clusterBootstrap95": [
+          0.7129629629629629,
+          0.8009592326139089
+        ]
+      },
+      "dnbBoth": {
+        "total": 0,
+        "truthTies": 0,
+        "missing": 0,
+        "predictionTies": 0,
+        "correct": 0,
+        "incorrect": 0,
+        "delta": [
+          {
+            "n": 0,
+            "c": 0
+          },
+          {
+            "n": 0,
+            "c": 0
+          },
+          {
+            "n": 0,
+            "c": 0
+          }
+        ],
+        "clusters": 0,
+        "accuracy": null,
+        "clusterBootstrap95": null
+      }
+    },
+    {
+      "path": "data/annotations/annotations.valence.all.agreement.gt.ct",
+      "all": {
+        "total": 606,
+        "truthTies": 82,
+        "missing": 0,
+        "predictionTies": 0,
+        "correct": 265,
+        "incorrect": 259,
+        "delta": [
+          {
+            "n": 99,
+            "c": 54
+          },
+          {
+            "n": 163,
+            "c": 86
+          },
+          {
+            "n": 262,
+            "c": 125
+          }
+        ],
+        "clusters": 190,
+        "accuracy": 0.5057251908396947,
+        "clusterBootstrap95": [
+          0.4594594594594595,
+          0.5551257253384912
+        ]
+      },
+      "sameGenre": {
+        "total": 153,
+        "truthTies": 49,
+        "missing": 0,
+        "predictionTies": 0,
+        "correct": 57,
+        "incorrect": 47,
+        "delta": [
+          {
+            "n": 26,
+            "c": 15
+          },
+          {
+            "n": 40,
+            "c": 24
+          },
+          {
+            "n": 38,
+            "c": 18
+          }
+        ],
+        "clusters": 39,
+        "accuracy": 0.5480769230769231,
+        "clusterBootstrap95": [
+          0.4528301886792453,
+          0.6464646464646465
+        ]
+      },
+      "global": {
+        "total": 453,
+        "truthTies": 33,
+        "missing": 0,
+        "predictionTies": 0,
+        "correct": 208,
+        "incorrect": 212,
+        "delta": [
+          {
+            "n": 73,
+            "c": 39
+          },
+          {
+            "n": 123,
+            "c": 62
+          },
+          {
+            "n": 224,
+            "c": 107
+          }
+        ],
+        "clusters": 151,
+        "accuracy": 0.49523809523809526,
+        "clusterBootstrap95": [
+          0.4447058823529412,
+          0.5476190476190477
+        ]
+      },
+      "dnbBoth": {
+        "total": 0,
+        "truthTies": 0,
+        "missing": 0,
+        "predictionTies": 0,
+        "correct": 0,
+        "incorrect": 0,
+        "delta": [
+          {
+            "n": 0,
+            "c": 0
+          },
+          {
+            "n": 0,
+            "c": 0
+          },
+          {
+            "n": 0,
+            "c": 0
+          }
+        ],
+        "clusters": 0,
+        "accuracy": null,
+        "clusterBootstrap95": null
+      }
+    }
+  ]
+}
