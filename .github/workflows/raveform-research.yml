@@ -1,0 +1,27 @@
+name: Raveform annotation audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/audit_raveform.py', 'tests/test_raveform_audit.py', '.github/workflows/raveform-research.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s tests -p test_raveform_audit.py
+      - name: Acquire pinned public annotation archive
+        run: |
+          curl --fail --location --retry 1 --connect-timeout 20 --max-time 240 --max-filesize 479239104 --output "$RUNNER_TEMP/raveform.zip" 'https://huggingface.co/datasets/taejunkim/raveform/resolve/f0fbae800603608c7d7a4f860524888313f92395/raveform.zip'
+      - name: Verify checksum and evaluate annotation baselines
+        run: |
+          python3 tools/audit_raveform.py "$RUNNER_TEMP/raveform.zip" --verify-pinned | tee raveform-aggregate.json
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raveform-aggregate
+          path: raveform-aggregate.json
+          if-no-files-found: error
