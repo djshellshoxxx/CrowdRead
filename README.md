@@ -55,3 +55,7 @@ The local-only manual comparison page at `public/set-quality/` visualizes eight 
 ### Technique Intelligence (experimental)
 
 The local audio workbench adds reviewable acoustic candidates and annotations for MCs, vocals, scratching, reversing, rewinds, glitch/stutter, rises, drops, breakdowns and effects. It graphs repetition and editable hypothetical response scenarios, not audience predictions. See [research and evaluation](docs/research/TECHNIQUE_INTELLIGENCE.md). Phase 1 authorized; empirical validation remains open.
+
+### Workspace foundations (Phase 3A, incremental)
+
+See [Phase 3A workspace design and acceptance checklist](docs/PHASE-3A.md). The shell work extends the existing Phase 0 single-track analyzer while retaining the manual source timeline and without enabling unimplemented crowd features.

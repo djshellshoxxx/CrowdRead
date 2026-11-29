@@ -38,10 +38,41 @@ try{
   assert.match(await page.locator("#research-results").innerText(),/70\.2%/);
   assert.match(await page.locator("#research-limit").innerText(),/no two-track DnB comparison/);
   assert.equal(await page.locator("#visual-mode option").count(),6);
+  // Workspace foundation: native controls, disclosure, persistence and responsive reflow.
+  await page.locator("#workspace-theme").selectOption("light");
+  assert.equal(await page.locator("html").getAttribute("data-theme"),"light");
+  await page.locator("#library-width").selectOption("wide");
+  await page.locator("#library-toggle").focus();
+  await page.keyboard.press("Enter");
+  assert.equal(await page.locator("#library-toggle").getAttribute("aria-expanded"),"false");
+  assert.ok(await page.locator("#library-panel").isHidden());
+  assert.equal(await page.evaluate(()=>document.activeElement.id),"library-toggle");
+  await page.reload();
+  assert.equal(await page.locator("html").getAttribute("data-theme"),"light");
+  assert.equal(await page.locator("#library-width").inputValue(),"wide");
+  assert.ok(await page.locator("#library-panel").isHidden());
+  await page.locator("#library-toggle").click();
+  await page.locator("#library-width").selectOption("standard");
+  await page.locator("#inspector-toggle").click();
+  assert.ok(await page.locator("#inspector-panel").isHidden());
+  await page.locator("#inspector-toggle").click();
+  for(const theme of ["contrast","color-safe","dark"]){
+    await page.locator("#workspace-theme").selectOption(theme);
+    assert.equal(await page.locator("html").getAttribute("data-theme"),theme);
+    assert.match(await page.locator("#preference-state").innerText(),/saved locally/);
+  }
+  await page.setViewportSize({width:320,height:720});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"320px workspace must reflow");
+  await page.setViewportSize({width:1366,height:900});
   await page.locator("#file").setInputFiles(fixture());
   await page.waitForFunction(()=>document.getElementById("status").textContent.startsWith("Analysis complete"),{},{timeout:30000});
   assert.match(await page.locator("#status").innerText(),/fixture <mix>\.wav/);
+  assert.equal(await page.locator("#analysis-progress").getAttribute("value"),"100");
+  assert.match(await page.locator("#analysis-stage").innerText(),/Complete/);
+  assert.match(await page.locator("#project-state").innerText(),/session only/);
   assert.ok(await page.locator("#preview").isVisible());
+  assert.ok(await page.locator("#tech-add").isEnabled(),"Technique review still receives analysis results");
+  assert.ok(await page.locator("#tech-chart").isVisible());
   assert.ok(parseFloat(await page.locator("#bass-value").innerText())>90);
   async function seek(v){await page.locator("#visual-time").evaluate((el,x)=>{el.value=String(x);el.dispatchEvent(new Event("input",{bubbles:true}));},v);}
   await seek(2.5);await page.waitForFunction(()=>document.querySelector("#rms-value").textContent==="Silence");
@@ -92,6 +123,11 @@ try{
   await page.screenshot({path:"qa-artifacts/mobile-waveform.png",fullPage:true,animations:"disabled"});
   await page.locator("#cancel").click();assert.equal(await page.locator("#rms-value").innerText(),"—");assert.ok(await page.locator("#preview").isHidden());assert.ok(await page.locator("#visual-time").isDisabled());assert.equal(await page.locator("#plan-count").innerText(),"2");assert.ok(await page.locator("#plan-add").isDisabled());
   await page.locator("#file").setInputFiles({name:"bad.wav",mimeType:"audio/wav",buffer:Buffer.from("not a wave")});await page.waitForFunction(()=>document.querySelector("#status").textContent.startsWith("Unable to analyse file"));
+  assert.match(await page.locator("#analysis-stage").innerText(),/Failed/);
+  assert.ok(await page.locator("#retry-analysis").isEnabled());
+  await page.locator("#retry-analysis").click();
+  await page.waitForFunction(()=>document.querySelector("#status").textContent.startsWith("Unable to analyse file"));
+  assert.ok(await page.locator("#retry-analysis").isEnabled());
   assert.equal(external.length,0,"No external network requests: "+external.join(", "));
   assert.deepEqual(errors,[],"No browser runtime or CSP errors");
   console.log("PASS: production subpath, 6 chart types, antiphase/silence/tone data, playback, feedback export, mobile, reduced motion, clear, malformed audio, no external requests");
