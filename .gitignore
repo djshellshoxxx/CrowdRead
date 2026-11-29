@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.local
+validation/private/
+*.wav
+*.mp3
+*.flac
+*.aiff
+*.m4a
