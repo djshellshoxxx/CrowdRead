@@ -9,6 +9,7 @@
 <title>CrowdRead | Circuit Drift Labs</title>
 <link rel="stylesheet" href="./src/style.css">
 <link rel="stylesheet" href="./src/visuals.css">
+<link rel="stylesheet" href="./src/techniques.css">
 </head>
 <body>
 <main class="shell">
@@ -41,6 +42,23 @@
   <section aria-labelledby="measure"><h2 id="measure">03 / Experimental measurements</h2>
     <div class="metrics"><article><h3>Tempo candidates / BPM</h3><p id="tempo">—</p></article><article><h3>Key / Camelot candidates</h3><p id="key">—</p></article></div>
     <p class="hint">Alternatives may reflect half/double-time or relative-key ambiguity. Results are experimental estimates, not calibrated probabilities. Mono downmix and whole-track estimates can miss changes.</p></section>
+  <section aria-labelledby="techniques-title" id="techniques">
+    <h2 id="techniques-title">Technique intelligence / experimental</h2>
+    <p>Inspect acoustic candidates, annotate DJ techniques and compare hypothetical response contributions. These are not observed or calibrated crowd reactions.</p>
+    <p class="hint">Automatic cues: bass return, contrast fall, spectral rise, brief gap and short repeat. MCs, vocals, scratches, reverses, named effects and semantic drops require review or manual tagging.</p>
+    <div class="tech-controls"><label>Technique <select id="tech-type"></select></label><label>Start (s) <input id="tech-start" type="number" min="0" step="0.01" value="0"></label><label>End (s) <input id="tech-end" type="number" min="0" step="0.01" value="1"></label><button id="tech-cursor" type="button" disabled>Use studio cursor</button><button id="tech-add" type="button" disabled>Add annotation</button></div>
+    <p id="tech-help" class="hint"></p>
+    <details><summary>Scenario assumptions and preferences</summary><p class="hint">All defaults are illustrative and editable, not fitted to studies. The per-type count budget is a review preference, not a scientific overuse limit.</p><div class="tech-controls"><label>Lookback (s) <input id="tech-window" type="number" min="10" max="300" step="1" value="60"></label><label>Review above uses / type <input id="tech-budget" type="number" min="1" max="20" step="1" value="3"></label><label>Response decay (s) <input id="tech-recovery" type="number" min="1" max="60" step="1" value="8"></label><label>Repetition sensitivity <input id="tech-sensitivity" type="number" min="0" max="2" step="0.05" value="0.65"></label></div><label><input type="checkbox" id="tech-candidates"> Include unconfirmed cues (exploratory)</label><div id="tech-weights" class="tech-controls"></div></details>
+    <p id="tech-status" role="status">Load a local audio file or mix excerpt.</p>
+    <h3>Hypothetical technique response / signed index</h3><canvas id="tech-chart" role="img" aria-label="Two illustrative technique-response scenarios over source time. Use the inspector for numeric values."></canvas>
+    <p class="hint">Solid teal: supportive. Dashed orange: repetition-sensitive. Blank = no active modeled evidence. Not a crowd-energy score or confidence interval.</p>
+    <label for="tech-inspect">Inspect time</label><input id="tech-inspect" type="range" min="0" max="0" step="0.1" value="0" disabled><output id="tech-readout" class="mono" for="tech-inspect">—</output>
+    <h3>Exposure / repeated use</h3><label>Technique <select id="tech-filter"></select></label><canvas id="tech-density" role="img" aria-label="Rolling technique counts and review threshold over source time"></canvas>
+    <p class="hint">Teal: rolling count. Dashed amber: your review budget. Solid white and dotted grey markers: confirmed and unreviewed onsets.</p>
+    <div class="table-scroll"><table><caption>Exposure by modeled type</caption><thead><tr><th>Technique</th><th>Uses</th><th>Uses/min</th><th>Time share</th><th>Median spacing</th></tr></thead><tbody id="tech-summary"></tbody></table></div><p id="tech-overlap" class="hint"></p>
+    <div class="table-scroll"><table><caption>Review events — reclassify, confirm, reject or seek</caption><thead><tr><th>Source seconds</th><th>Technique</th><th>Evidence / status</th><th>Actions</th></tr></thead><tbody id="tech-events"></tbody></table></div>
+    <button id="tech-export" type="button" disabled>Export technique review JSON</button><p class="hint">Session-only; export contains annotations, source-relative timestamps and assumptions, no audio or filenames. <a href="https://github.com/djshellshoxxx/CrowdRead/blob/main/docs/research/TECHNIQUE_INTELLIGENCE.md">Evidence and validation plan</a>.</p>
+  </section>
   <section aria-labelledby="observations"><h2 id="observations">04 / Listening feedback</h2>
     <p>Record your subjective activation at the selected playback time. These observations stay separate from measured audio features and do not train or validate a crowd model automatically.</p>
     <div class="observation-fields"><label for="rating">Perceived activation <input id="rating" type="range" min="0" max="100" value="50" step="1"><output id="rating-value" for="rating">50</output> / 100</label><input id="rating-note" type="text" maxlength="240" placeholder="Optional observation" aria-label="Observation note"><button id="record-rating" class="primary" type="button" disabled>Record at cursor</button></div>

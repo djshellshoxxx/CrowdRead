@@ -1,9 +1,11 @@
 import { analyze, waveform } from "./dsp.js";
 import type { Analysis } from "./dsp.js";
+import { detectCandidates, detectRepeats } from "./techniques.mjs";
+import type { TechniqueEvent } from "./techniques.mjs";
 import { analyzePCM } from "../visual-lab/metrics.mjs";
 import type { Overview } from "../visual-lab/metrics.mjs";
 export type Request = { channels: Float32Array[]; sampleRate: number };
-export type Reply = {kind:"wave";peaks:Float32Array} | {kind:"overview";overview:Overview} | {kind:"progress";progress:number} | {kind:"result";analysis:Analysis} | {kind:"error";message:string};
+export type Reply = {kind:"wave";peaks:Float32Array} | {kind:"overview";overview:Overview} | {kind:"techniques";events:TechniqueEvent[]} | {kind:"progress";progress:number} | {kind:"result";analysis:Analysis} | {kind:"error";message:string};
 const scope=self as unknown as {onmessage:((e:MessageEvent<Request>)=>void)|null;postMessage(m:Reply,t?:Transferable[]):void};
 scope.onmessage=({data})=>{
   try {
@@ -15,6 +17,7 @@ scope.onmessage=({data})=>{
     scope.postMessage({kind:"wave",peaks},[peaks.buffer as ArrayBuffer]);
     const overview=analyzePCM(channels,data.sampleRate,progress=>scope.postMessage({kind:"progress",progress}));
     scope.postMessage({kind:"overview",overview});
+    scope.postMessage({kind:"techniques",events:detectCandidates(overview,detectRepeats(pcm,data.sampleRate))});
     scope.postMessage({kind:"result",analysis:analyze(pcm,data.sampleRate)});
   } catch(e) {
     scope.postMessage({kind:"error",message:e instanceof Error?e.message:"Analysis failed"});
