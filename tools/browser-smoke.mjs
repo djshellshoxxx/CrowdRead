@@ -1,0 +1,71 @@
+// Tests the real Vite production bundle under its Pages subpath.
+import assert from "node:assert/strict";
+import http from "node:http";
+import { createReadStream } from "node:fs";
+import { mkdir, readFile, stat } from "node:fs/promises";
+import path from "node:path";
+import { chromium } from "playwright";
+const root=path.resolve("dist"), prefix="/CrowdRead/";
+const types={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json",".svg":"image/svg+xml"};
+const server=http.createServer(async(req,res)=>{
+  try{
+    const u=new URL(req.url,"http://localhost");
+    if(!u.pathname.startsWith(prefix)){res.writeHead(404).end();return;}
+    const relative=decodeURIComponent(u.pathname.slice(prefix.length))||"index.html";
+    const file=path.resolve(root,relative);
+    if(!file.startsWith(root+path.sep)||(await stat(file)).isDirectory()){res.writeHead(404).end();return;}
+    res.writeHead(200,{"Content-Type":types[path.extname(file)]??"application/octet-stream"});createReadStream(file).pipe(res);
+  }catch{res.writeHead(404).end();}
+});
+await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+const origin="http://127.0.0.1:"+server.address().port;
+let browser;
+function fixture(){
+  const rate=22050,seconds=8,channels=2,n=rate*seconds,buf=Buffer.alloc(44+n*channels*2);
+  buf.write("RIFF",0);buf.writeUInt32LE(buf.length-8,4);buf.write("WAVEfmt ",8);buf.writeUInt32LE(16,16);buf.writeUInt16LE(1,20);buf.writeUInt16LE(channels,22);buf.writeUInt32LE(rate,24);buf.writeUInt32LE(rate*channels*2,28);buf.writeUInt16LE(channels*2,32);buf.writeUInt16LE(16,34);buf.write("data",36);buf.writeUInt32LE(n*channels*2,40);
+  for(let i=0;i<n;i++){const t=i/rate,v=t<2?Math.round(12000*Math.sin(2*Math.PI*100*t)):t<4?0:Math.round(14000*Math.sin(2*Math.PI*1000*t));buf.writeInt16LE(v,44+i*4);buf.writeInt16LE(t<2?-v:v,46+i*4);}
+  return {name:"fixture <mix>.wav",mimeType:"audio/wav",buffer:buf};
+}
+try{
+  browser=await chromium.launch({headless:true,args:["--autoplay-policy=no-user-gesture-required"]});
+  const context=await browser.newContext({viewport:{width:1366,height:900},acceptDownloads:true});
+  const page=await context.newPage(),errors=[],external=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  page.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
+  page.on("request",r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(origin+"/"))external.push(r.url())});
+  await page.goto(origin+prefix);
+  await page.waitForFunction(()=>document.querySelectorAll("#research-results article").length===4);
+  assert.match(await page.locator("#research-results").innerText(),/70\.2%/);
+  assert.match(await page.locator("#research-limit").innerText(),/no two-track DnB comparison/);
+  assert.equal(await page.locator("#visual-mode option").count(),6);
+  await page.locator("#file").setInputFiles(fixture());
+  await page.waitForFunction(()=>document.getElementById("status").textContent.startsWith("Analysis complete"),{},{timeout:30000});
+  assert.match(await page.locator("#status").innerText(),/fixture <mix>\.wav/);
+  assert.ok(await page.locator("#preview").isVisible());
+  assert.ok(parseFloat(await page.locator("#bass-value").innerText())>90);
+  async function seek(v){await page.locator("#visual-time").evaluate((el,x)=>{el.value=String(x);el.dispatchEvent(new Event("input",{bubbles:true}));},v);}
+  await seek(2.5);await page.waitForFunction(()=>document.querySelector("#rms-value").textContent==="Silence");
+  assert.equal(await page.locator("#bass-value").innerText(),"Unknown");
+  await seek(5);await page.waitForFunction(()=>parseFloat(document.querySelector("#brightness-value").textContent)>900);
+  const modes=["line","area","bars","heatmap","waveform","table"];
+  for(const mode of modes){
+    await page.locator("#visual-mode").selectOption(mode);
+    if(mode==="table"){assert.equal(await page.locator("#frame-table tbody tr").count(),8);assert.ok(await page.locator("#frame-table").isVisible());}
+    else {assert.ok(await page.locator("#wave").isVisible());const pixels=await page.locator("#wave").evaluate(c=>{const a=c.getContext("2d").getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<a.length;i+=4)if(a[i+1]>150||a[i]>150)n++;return n});assert.ok(pixels>100,"Expected drawn data in "+mode);}
+  }
+  await page.locator("#visual-mode").selectOption("heatmap");
+  await mkdir("qa-artifacts",{recursive:true});await page.screenshot({path:"qa-artifacts/desktop-heatmap.png",fullPage:true,animations:"disabled"});
+  await page.locator("#rating-note").fill("Reference listening observation");
+  await page.locator("#record-rating").click();assert.equal(await page.locator("#ratings-list tr").count(),1);
+  const downloaded=page.waitForEvent("download");await page.locator("#export-ratings").click();const download=await downloaded;
+  const saved=JSON.parse(await readFile(await download.path(),"utf8"));assert.equal(saved.observations.length,1);assert.equal(saved.observations[0].trackName,"fixture <mix>.wav");assert.equal(saved.observations[0].note,"Reference listening observation");assert.ok(Math.abs(saved.observations[0].timeSec-5)<0.1);
+  await seek(0);await page.locator("#preview").evaluate(a=>a.play());await page.waitForFunction(()=>document.querySelector("#preview").currentTime>0.4);await page.locator("#preview").evaluate(a=>a.pause());assert.ok(Number(await page.locator("#visual-time").inputValue())>0);
+  await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:"reduce"});await page.locator("#visual-mode").selectOption("waveform");assert.equal(await page.locator("#wave").evaluate(e=>getComputedStyle(e).animationName),"none");
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"Mobile layout must not overflow horizontally");
+  await page.screenshot({path:"qa-artifacts/mobile-waveform.png",fullPage:true,animations:"disabled"});
+  await page.locator("#cancel").click();assert.equal(await page.locator("#rms-value").innerText(),"—");assert.ok(await page.locator("#preview").isHidden());assert.ok(await page.locator("#visual-time").isDisabled());
+  await page.locator("#file").setInputFiles({name:"bad.wav",mimeType:"audio/wav",buffer:Buffer.from("not a wave")});await page.waitForFunction(()=>document.querySelector("#status").textContent.startsWith("Unable to analyse file"));
+  assert.equal(external.length,0,"No external network requests: "+external.join(", "));
+  assert.deepEqual(errors,[],"No browser runtime or CSP errors");
+  console.log("PASS: production subpath, 6 chart types, antiphase/silence/tone data, playback, feedback export, mobile, reduced motion, clear, malformed audio, no external requests");
+}finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
