@@ -1,0 +1,971 @@
+{
+  "dataset": "EDM-CUE",
+  "paper": "https://arxiv.org/abs/2407.06823",
+  "source": "https://huggingface.co/datasets/disco-eth/edm-cue",
+  "revision": "9def8d53f22ff9e49ec8978128e22b9d2bb7738e",
+  "sha256": {
+    "train": "8dc7d05a0d7536d3f46871aa0d9b37ea421629b137318099bf14a2ab55b14543",
+    "test": "eebde91f292df9657f8ded8b809b5311d458c2aaeb2afceef3b6dec8c63b9c55",
+    "valid": "eebde91f292df9657f8ded8b809b5311d458c2aaeb2afceef3b6dec8c63b9c55"
+  },
+  "test_valid_identical_bytes": true,
+  "method": "Annotation-only audit. Provided reference beat grids (not detected from audio); candidate grids every 4/8/16/32 bars from first downbeat, training-only global spacing/phase selection by 0.5 s micro-F1. Test excludes train IDs, extra exact-artist-string sensitivity subset (not guaranteed artist/recording disjoint). Unannotated plausible cues may count as false positives; this is annotation agreement, not musical quality. No audio processed.",
+  "coverage": {
+    "train": {
+      "input": 4609,
+      "accepted": 4608,
+      "rejected": {
+        "invalid_cue": 1
+      }
+    },
+    "test": {
+      "input": 101,
+      "accepted": 101,
+      "rejected": {}
+    },
+    "valid": {
+      "input": 101,
+      "accepted": 101,
+      "rejected": {}
+    }
+  },
+  "split_overlap": {
+    "train_test_track_ids": 0,
+    "train_valid_track_ids": 0,
+    "test_valid_track_ids": 101,
+    "test_valid_same_id_set": true,
+    "test_rows_with_seen_exact_artist_string": 63
+  },
+  "selected_training_prior": {
+    "bars": 16,
+    "phase_bars": 0,
+    "train_f1_point5s": 0.41969584794824805
+  },
+  "cohorts": {
+    "train": {
+      "description": {
+        "tracks": 4608,
+        "cues": 20840,
+        "duplicate_exact_cues": 4,
+        "median_cues": 4,
+        "median_bpm": 174,
+        "median_adjacent_cue_gap_bars": 16.000025,
+        "adjacent_cue_gaps": 16232,
+        "grid_alignment_within_point1s": {
+          "beat": {
+            "n": 20720,
+            "fraction": 0.9942418426103646
+          },
+          "bar": {
+            "n": 20590,
+            "fraction": 0.988003838771593
+          },
+          "8_bars": {
+            "n": 18049,
+            "fraction": 0.8660748560460653
+          },
+          "16_bars": {
+            "n": 17382,
+            "fraction": 0.8340690978886757
+          }
+        },
+        "adjacent_gap_multiple_within_point1bar": {
+          "4": {
+            "n": 15967,
+            "fraction": 0.9836742237555446
+          },
+          "8": {
+            "n": 15861,
+            "fraction": 0.9771439132577624
+          },
+          "16": {
+            "n": 15578,
+            "fraction": 0.9597092163627403
+          },
+          "32": {
+            "n": 308,
+            "fraction": 0.01897486446525382
+          }
+        },
+        "empty_genre_tags": 561,
+        "genre_tag_counts_nonexclusive": {
+          "drumandbass": 1385,
+          "dance": 1106,
+          "electro": 603,
+          "electrodance": 300,
+          "jungledrumnbass": 268,
+          "electronic": 205,
+          "liquid": 98,
+          "dancefloor": 81,
+          "breakbeat": 51,
+          "techno": 46,
+          "deep": 37,
+          "electronicdrumandbass": 36,
+          "drumnbass": 30,
+          "raphiphop": 24,
+          "neurofunk": 13,
+          "alternative": 12,
+          "liquiddeep": 8,
+          "blues": 8,
+          "electronica": 8,
+          "liquidpiano": 7,
+          "dancefloorgeneric": 6,
+          "deepdancefloor": 6,
+          "deepliquid": 6,
+          "deepspecial": 4,
+          "dancefloorclassic": 4,
+          "dancefloordeep": 4,
+          "liquiddancefloor": 3,
+          "jungle": 3,
+          "liquidmicrofunky": 3,
+          "frenchhouse": 3,
+          "dancefloorneurofunk": 3,
+          "160footwork": 3,
+          "dancefloorliquid": 3,
+          "liquidorchestral": 3,
+          "liquidclassics": 2,
+          "halftime": 2,
+          "dancefloorepic": 2,
+          "liquidliquicity": 2,
+          "trapwave": 2,
+          "beats": 2,
+          "danceelectropop": 2,
+          "electrodubstepdance": 1,
+          "trance": 1,
+          "drumandbassliquid": 1,
+          "danceraphiphop": 1,
+          "funkyvocaldiscoclubhouse": 1,
+          "jungledrumandbass": 1,
+          "electronicadowntempo": 1,
+          "dancedrumandbass": 1,
+          "liquidambient": 1,
+          "liquiddrumnbass": 1,
+          "deephighhats": 1,
+          "liquidsummer": 1,
+          "jukefootwork": 1,
+          "dancefloorspecial": 1,
+          "140deepdubstepgrime": 1,
+          "ukgarage": 1,
+          "bassclub": 1,
+          "harddancehardcore": 1,
+          "dnbgangsta": 1,
+          "deepnasty": 1,
+          "deeporchestral": 1,
+          "dancefloororchestra": 1,
+          "liquidfunky": 1,
+          "liquidfaster": 1,
+          "dancefloortechno": 1,
+          "liquidspecial": 1,
+          "danceflooroldie": 1
+        }
+      },
+      "scores": {
+        "fixed_4_bars": {
+          "bars": 4,
+          "phase_bars": 0,
+          "0.1": {
+            "tracks": 4608,
+            "tp": 18301,
+            "fp": 220089,
+            "fn": 2539,
+            "precision": 0.07676915978019212,
+            "recall": 0.8781669865642995,
+            "f1": 0.14119507773020099
+          },
+          "0.5": {
+            "tracks": 4608,
+            "tp": 18362,
+            "fp": 220028,
+            "fn": 2478,
+            "precision": 0.07702504299677,
+            "recall": 0.8810940499040307,
+            "f1": 0.14166570227211356
+          }
+        },
+        "fixed_8_bars": {
+          "bars": 8,
+          "phase_bars": 0,
+          "0.1": {
+            "tracks": 4608,
+            "tp": 17908,
+            "fp": 102291,
+            "fn": 2932,
+            "precision": 0.1489862644447957,
+            "recall": 0.8593090211132438,
+            "f1": 0.2539439445827041
+          },
+          "0.5": {
+            "tracks": 4608,
+            "tp": 17961,
+            "fp": 102238,
+            "fn": 2879,
+            "precision": 0.14942719989350992,
+            "recall": 0.8618522072936661,
+            "f1": 0.2546955097526216
+          }
+        },
+        "fixed_16_bars": {
+          "bars": 16,
+          "phase_bars": 0,
+          "0.1": {
+            "tracks": 4608,
+            "tp": 17241,
+            "fp": 44312,
+            "fn": 3599,
+            "precision": 0.28010007635696066,
+            "recall": 0.8273032629558541,
+            "f1": 0.41850642651681574
+          },
+          "0.5": {
+            "tracks": 4608,
+            "tp": 17290,
+            "fp": 44263,
+            "fn": 3550,
+            "precision": 0.2808961382873296,
+            "recall": 0.8296545105566219,
+            "f1": 0.41969584794824805
+          }
+        },
+        "fixed_32_bars": {
+          "bars": 32,
+          "phase_bars": 0,
+          "0.1": {
+            "tracks": 4608,
+            "tp": 8836,
+            "fp": 22951,
+            "fn": 12004,
+            "precision": 0.27797527291030927,
+            "recall": 0.42399232245681384,
+            "f1": 0.33579721435764914
+          },
+          "0.5": {
+            "tracks": 4608,
+            "tp": 8863,
+            "fp": 22924,
+            "fn": 11977,
+            "precision": 0.2788246767546481,
+            "recall": 0.4252879078694818,
+            "f1": 0.3368233036274156
+          }
+        },
+        "training_selected": {
+          "bars": 16,
+          "phase_bars": 0,
+          "0.1": {
+            "tracks": 4608,
+            "tp": 17241,
+            "fp": 44312,
+            "fn": 3599,
+            "precision": 0.28010007635696066,
+            "recall": 0.8273032629558541,
+            "f1": 0.41850642651681574
+          },
+          "0.5": {
+            "tracks": 4608,
+            "tp": 17290,
+            "fp": 44263,
+            "fn": 3550,
+            "precision": 0.2808961382873296,
+            "recall": 0.8296545105566219,
+            "f1": 0.41969584794824805
+          }
+        }
+      }
+    },
+    "test_excluding_train_ids": {
+      "description": {
+        "tracks": 101,
+        "cues": 607,
+        "duplicate_exact_cues": 0,
+        "median_cues": 6,
+        "median_bpm": 172,
+        "median_adjacent_cue_gap_bars": 16.000104166666667,
+        "adjacent_cue_gaps": 506,
+        "grid_alignment_within_point1s": {
+          "beat": {
+            "n": 606,
+            "fraction": 0.9983525535420099
+          },
+          "bar": {
+            "n": 598,
+            "fraction": 0.985172981878089
+          },
+          "8_bars": {
+            "n": 577,
+            "fraction": 0.9505766062602965
+          },
+          "16_bars": {
+            "n": 550,
+            "fraction": 0.9060955518945635
+          }
+        },
+        "adjacent_gap_multiple_within_point1bar": {
+          "4": {
+            "n": 500,
+            "fraction": 0.9881422924901185
+          },
+          "8": {
+            "n": 496,
+            "fraction": 0.9802371541501976
+          },
+          "16": {
+            "n": 487,
+            "fraction": 0.9624505928853755
+          },
+          "32": {
+            "n": 57,
+            "fraction": 0.11264822134387352
+          }
+        },
+        "empty_genre_tags": 0,
+        "genre_tag_counts_nonexclusive": {
+          "electro": 68,
+          "drumandbass": 32,
+          "dance": 30,
+          "bassclub": 3,
+          "140deepdubstepgrime": 2,
+          "classical": 2,
+          "breaksbreakbeatukbass": 1,
+          "electroclassicdetroitmodern": 1,
+          "breakbeat": 1,
+          "harddancehardcore": 1,
+          "traphiphoprandb": 1,
+          "electronica": 1
+        }
+      },
+      "scores": {
+        "fixed_4_bars": {
+          "bars": 4,
+          "phase_bars": 0,
+          "0.1": {
+            "tracks": 101,
+            "tp": 580,
+            "fp": 4259,
+            "fn": 27,
+            "precision": 0.11985947509816078,
+            "recall": 0.9555189456342669,
+            "f1": 0.2130003672420125
+          },
+          "0.5": {
+            "tracks": 101,
+            "tp": 586,
+            "fp": 4253,
+            "fn": 21,
+            "precision": 0.12109940070262451,
+            "recall": 0.9654036243822076,
+            "f1": 0.21520381931692986
+          }
+        },
+        "fixed_8_bars": {
+          "bars": 8,
+          "phase_bars": 0,
+          "0.1": {
+            "tracks": 101,
+            "tp": 573,
+            "fp": 1873,
+            "fn": 34,
+            "precision": 0.23426001635322977,
+            "recall": 0.943986820428336,
+            "f1": 0.3753684900098264
+          },
+          "0.5": {
+            "tracks": 101,
+            "tp": 579,
+            "fp": 1867,
+            "fn": 28,
+            "precision": 0.2367130008176615,
+            "recall": 0.9538714991762768,
+            "f1": 0.3792990501146413
+          }
+        },
+        "fixed_16_bars": {
+          "bars": 16,
+          "phase_bars": 0,
+          "0.1": {
+            "tracks": 101,
+            "tp": 546,
+            "fp": 714,
+            "fn": 61,
+            "precision": 0.43333333333333335,
+            "recall": 0.899505766062603,
+            "f1": 0.584895554365292
+          },
+          "0.5": {
+            "tracks": 101,
+            "tp": 552,
+            "fp": 708,
+            "fn": 55,
+            "precision": 0.4380952380952381,
+            "recall": 0.9093904448105437,
+            "f1": 0.5913229780396357
+          }
+        },
+        "fixed_32_bars": {
+          "bars": 32,
+          "phase_bars": 0,
+          "0.1": {
+            "tracks": 101,
+            "tp": 309,
+            "fp": 341,
+            "fn": 298,
+            "precision": 0.4753846153846154,
+            "recall": 0.5090609555189456,
+            "f1": 0.4916467780429594
+          },
+          "0.5": {
+            "tracks": 101,
+            "tp": 312,
+            "fp": 338,
+            "fn": 295,
+            "precision": 0.48,
+            "recall": 0.514003294892916,
+            "f1": 0.4964200477326969
+          }
+        },
+        "training_selected": {
+          "bars": 16,
+          "phase_bars": 0,
+          "0.1": {
+            "tracks": 101,
+            "tp": 546,
+            "fp": 714,
+            "fn": 61,
+            "precision": 0.43333333333333335,
+            "recall": 0.899505766062603,
+            "f1": 0.584895554365292
+          },
+          "0.5": {
+            "tracks": 101,
+            "tp": 552,
+            "fp": 708,
+            "fn": 55,
+            "precision": 0.4380952380952381,
+            "recall": 0.9093904448105437,
+            "f1": 0.5913229780396357
+          }
+        }
+      }
+    },
+    "test_unseen_exact_artist_string": {
+      "description": {
+        "tracks": 38,
+        "cues": 235,
+        "duplicate_exact_cues": 0,
+        "median_cues": 6,
+        "median_bpm": 172,
+        "median_adjacent_cue_gap_bars": 16.000104166666667,
+        "adjacent_cue_gaps": 197,
+        "grid_alignment_within_point1s": {
+          "beat": {
+            "n": 235,
+            "fraction": 1
+          },
+          "bar": {
+            "n": 234,
+            "fraction": 0.9957446808510638
+          },
+          "8_bars": {
+            "n": 226,
+            "fraction": 0.9617021276595744
+          },
+          "16_bars": {
+            "n": 217,
+            "fraction": 0.9234042553191489
+          }
+        },
+        "adjacent_gap_multiple_within_point1bar": {
+          "4": {
+            "n": 194,
+            "fraction": 0.9847715736040609
+          },
+          "8": {
+            "n": 193,
+            "fraction": 0.9796954314720813
+          },
+          "16": {
+            "n": 191,
+            "fraction": 0.9695431472081218
+          },
+          "32": {
+            "n": 19,
+            "fraction": 0.09644670050761421
+          }
+        },
+        "empty_genre_tags": 0,
+        "genre_tag_counts_nonexclusive": {
+          "electro": 25,
+          "drumandbass": 15,
+          "dance": 10,
+          "classical": 2,
+          "breaksbreakbeatukbass": 1,
+          "electroclassicdetroitmodern": 1,
+          "bassclub": 1,
+          "140deepdubstepgrime": 1,
+          "breakbeat": 1,
+          "harddancehardcore": 1
+        }
+      },
+      "scores": {
+        "fixed_4_bars": {
+          "bars": 4,
+          "phase_bars": 0,
+          "0.1": {
+            "tracks": 38,
+            "tp": 224,
+            "fp": 1561,
+            "fn": 11,
+            "precision": 0.12549019607843137,
+            "recall": 0.9531914893617022,
+            "f1": 0.22178217821782178
+          },
+          "0.5": {
+            "tracks": 38,
+            "tp": 224,
+            "fp": 1561,
+            "fn": 11,
+            "precision": 0.12549019607843137,
+            "recall": 0.9531914893617022,
+            "f1": 0.22178217821782178
+          }
+        },
+        "fixed_8_bars": {
+          "bars": 8,
+          "phase_bars": 0,
+          "0.1": {
+            "tracks": 38,
+            "tp": 224,
+            "fp": 678,
+            "fn": 11,
+            "precision": 0.24833702882483372,
+            "recall": 0.9531914893617022,
+            "f1": 0.3940193491644679
+          },
+          "0.5": {
+            "tracks": 38,
+            "tp": 224,
+            "fp": 678,
+            "fn": 11,
+            "precision": 0.24833702882483372,
+            "recall": 0.9531914893617022,
+            "f1": 0.3940193491644679
+          }
+        },
+        "fixed_16_bars": {
+          "bars": 16,
+          "phase_bars": 0,
+          "0.1": {
+            "tracks": 38,
+            "tp": 215,
+            "fp": 250,
+            "fn": 20,
+            "precision": 0.46236559139784944,
+            "recall": 0.9148936170212766,
+            "f1": 0.6142857142857143
+          },
+          "0.5": {
+            "tracks": 38,
+            "tp": 215,
+            "fp": 250,
+            "fn": 20,
+            "precision": 0.46236559139784944,
+            "recall": 0.9148936170212766,
+            "f1": 0.6142857142857143
+          }
+        },
+        "fixed_32_bars": {
+          "bars": 32,
+          "phase_bars": 0,
+          "0.1": {
+            "tracks": 38,
+            "tp": 120,
+            "fp": 121,
+            "fn": 115,
+            "precision": 0.4979253112033195,
+            "recall": 0.5106382978723404,
+            "f1": 0.5042016806722689
+          },
+          "0.5": {
+            "tracks": 38,
+            "tp": 120,
+            "fp": 121,
+            "fn": 115,
+            "precision": 0.4979253112033195,
+            "recall": 0.5106382978723404,
+            "f1": 0.5042016806722689
+          }
+        },
+        "training_selected": {
+          "bars": 16,
+          "phase_bars": 0,
+          "0.1": {
+            "tracks": 38,
+            "tp": 215,
+            "fp": 250,
+            "fn": 20,
+            "precision": 0.46236559139784944,
+            "recall": 0.9148936170212766,
+            "f1": 0.6142857142857143
+          },
+          "0.5": {
+            "tracks": 38,
+            "tp": 215,
+            "fp": 250,
+            "fn": 20,
+            "precision": 0.46236559139784944,
+            "recall": 0.9148936170212766,
+            "f1": 0.6142857142857143
+          }
+        }
+      }
+    },
+    "train_explicit_dnb_tag": {
+      "description": {
+        "tracks": 1385,
+        "cues": 5929,
+        "duplicate_exact_cues": 0,
+        "median_cues": 3,
+        "median_bpm": 174,
+        "median_adjacent_cue_gap_bars": 16.000025,
+        "adjacent_cue_gaps": 4544,
+        "grid_alignment_within_point1s": {
+          "beat": {
+            "n": 5867,
+            "fraction": 0.9895429246078596
+          },
+          "bar": {
+            "n": 5833,
+            "fraction": 0.983808399392815
+          },
+          "8_bars": {
+            "n": 5245,
+            "fraction": 0.8846348456738067
+          },
+          "16_bars": {
+            "n": 5100,
+            "fraction": 0.8601787822567043
+          }
+        },
+        "adjacent_gap_multiple_within_point1bar": {
+          "4": {
+            "n": 4462,
+            "fraction": 0.9819542253521126
+          },
+          "8": {
+            "n": 4428,
+            "fraction": 0.9744718309859155
+          },
+          "16": {
+            "n": 4381,
+            "fraction": 0.9641285211267606
+          },
+          "32": {
+            "n": 111,
+            "fraction": 0.02442781690140845
+          }
+        },
+        "empty_genre_tags": 0,
+        "genre_tag_counts_nonexclusive": {
+          "drumandbass": 1385,
+          "dance": 102,
+          "electrodance": 43,
+          "electro": 28,
+          "jungledrumnbass": 19,
+          "liquid": 12,
+          "dancefloor": 10,
+          "breakbeat": 9,
+          "drumnbass": 9,
+          "deep": 7,
+          "electronic": 5,
+          "dancefloorgeneric": 2,
+          "electronicdrumandbass": 2,
+          "liquidpiano": 2,
+          "deepliquid": 2,
+          "deepdancefloor": 2,
+          "neurofunk": 2,
+          "liquiddeep": 1,
+          "deepspecial": 1,
+          "liquidliquicity": 1
+        }
+      },
+      "scores": {
+        "fixed_4_bars": {
+          "bars": 4,
+          "phase_bars": 0,
+          "0.1": {
+            "tracks": 1385,
+            "tp": 5330,
+            "fp": 67352,
+            "fn": 599,
+            "precision": 0.07333314988580392,
+            "recall": 0.8989711587114184,
+            "f1": 0.13560443194972713
+          },
+          "0.5": {
+            "tracks": 1385,
+            "tp": 5346,
+            "fp": 67336,
+            "fn": 583,
+            "precision": 0.0735532869211084,
+            "recall": 0.9016697588126159,
+            "f1": 0.13601149966289705
+          }
+        },
+        "fixed_8_bars": {
+          "bars": 8,
+          "phase_bars": 0,
+          "0.1": {
+            "tracks": 1385,
+            "tp": 5207,
+            "fp": 31432,
+            "fn": 722,
+            "precision": 0.14211632413548406,
+            "recall": 0.8782256704334627,
+            "f1": 0.2446438639353505
+          },
+          "0.5": {
+            "tracks": 1385,
+            "tp": 5220,
+            "fp": 31419,
+            "fn": 709,
+            "precision": 0.1424711373126996,
+            "recall": 0.8804182830156856,
+            "f1": 0.2452546513813193
+          }
+        },
+        "fixed_16_bars": {
+          "bars": 16,
+          "phase_bars": 0,
+          "0.1": {
+            "tracks": 1385,
+            "tp": 5062,
+            "fp": 13711,
+            "fn": 867,
+            "precision": 0.2696425717786182,
+            "recall": 0.8537696070163603,
+            "f1": 0.4098453566512833
+          },
+          "0.5": {
+            "tracks": 1385,
+            "tp": 5075,
+            "fp": 13698,
+            "fn": 854,
+            "precision": 0.2703350556650509,
+            "recall": 0.8559622195985832,
+            "f1": 0.41089790300380535
+          }
+        },
+        "fixed_32_bars": {
+          "bars": 32,
+          "phase_bars": 0,
+          "0.1": {
+            "tracks": 1385,
+            "tp": 2510,
+            "fp": 7193,
+            "fn": 3419,
+            "precision": 0.25868288158301556,
+            "recall": 0.4233428908753584,
+            "f1": 0.321136131013306
+          },
+          "0.5": {
+            "tracks": 1385,
+            "tp": 2518,
+            "fp": 7185,
+            "fn": 3411,
+            "precision": 0.2595073688549933,
+            "recall": 0.42469219092595717,
+            "f1": 0.3221596724667349
+          }
+        },
+        "training_selected": {
+          "bars": 16,
+          "phase_bars": 0,
+          "0.1": {
+            "tracks": 1385,
+            "tp": 5062,
+            "fp": 13711,
+            "fn": 867,
+            "precision": 0.2696425717786182,
+            "recall": 0.8537696070163603,
+            "f1": 0.4098453566512833
+          },
+          "0.5": {
+            "tracks": 1385,
+            "tp": 5075,
+            "fp": 13698,
+            "fn": 854,
+            "precision": 0.2703350556650509,
+            "recall": 0.8559622195985832,
+            "f1": 0.41089790300380535
+          }
+        }
+      }
+    },
+    "test_explicit_dnb_tag": {
+      "description": {
+        "tracks": 32,
+        "cues": 197,
+        "duplicate_exact_cues": 0,
+        "median_cues": 5.5,
+        "median_bpm": 173,
+        "median_adjacent_cue_gap_bars": 16.000104166666674,
+        "adjacent_cue_gaps": 165,
+        "grid_alignment_within_point1s": {
+          "beat": {
+            "n": 197,
+            "fraction": 1
+          },
+          "bar": {
+            "n": 190,
+            "fraction": 0.9644670050761421
+          },
+          "8_bars": {
+            "n": 177,
+            "fraction": 0.8984771573604061
+          },
+          "16_bars": {
+            "n": 161,
+            "fraction": 0.817258883248731
+          }
+        },
+        "adjacent_gap_multiple_within_point1bar": {
+          "4": {
+            "n": 163,
+            "fraction": 0.9878787878787879
+          },
+          "8": {
+            "n": 160,
+            "fraction": 0.9696969696969697
+          },
+          "16": {
+            "n": 156,
+            "fraction": 0.9454545454545454
+          },
+          "32": {
+            "n": 14,
+            "fraction": 0.08484848484848485
+          }
+        },
+        "empty_genre_tags": 0,
+        "genre_tag_counts_nonexclusive": {
+          "drumandbass": 32,
+          "electro": 22,
+          "dance": 9
+        }
+      },
+      "scores": {
+        "fixed_4_bars": {
+          "bars": 4,
+          "phase_bars": 0,
+          "0.1": {
+            "tracks": 32,
+            "tp": 184,
+            "fp": 1295,
+            "fn": 13,
+            "precision": 0.12440838404327248,
+            "recall": 0.934010152284264,
+            "f1": 0.21957040572792363
+          },
+          "0.5": {
+            "tracks": 32,
+            "tp": 189,
+            "fp": 1290,
+            "fn": 8,
+            "precision": 0.12778904665314403,
+            "recall": 0.9593908629441624,
+            "f1": 0.22553699284009546
+          }
+        },
+        "fixed_8_bars": {
+          "bars": 8,
+          "phase_bars": 0,
+          "0.1": {
+            "tracks": 32,
+            "tp": 177,
+            "fp": 572,
+            "fn": 20,
+            "precision": 0.2363150867823765,
+            "recall": 0.8984771573604061,
+            "f1": 0.37420718816067655
+          },
+          "0.5": {
+            "tracks": 32,
+            "tp": 182,
+            "fp": 567,
+            "fn": 15,
+            "precision": 0.24299065420560748,
+            "recall": 0.9238578680203046,
+            "f1": 0.38477801268498946
+          }
+        },
+        "fixed_16_bars": {
+          "bars": 16,
+          "phase_bars": 0,
+          "0.1": {
+            "tracks": 32,
+            "tp": 161,
+            "fp": 224,
+            "fn": 36,
+            "precision": 0.41818181818181815,
+            "recall": 0.817258883248731,
+            "f1": 0.5532646048109966
+          },
+          "0.5": {
+            "tracks": 32,
+            "tp": 166,
+            "fp": 219,
+            "fn": 31,
+            "precision": 0.43116883116883115,
+            "recall": 0.8426395939086294,
+            "f1": 0.570446735395189
+          }
+        },
+        "fixed_32_bars": {
+          "bars": 32,
+          "phase_bars": 0,
+          "0.1": {
+            "tracks": 32,
+            "tp": 90,
+            "fp": 107,
+            "fn": 107,
+            "precision": 0.45685279187817257,
+            "recall": 0.45685279187817257,
+            "f1": 0.45685279187817257
+          },
+          "0.5": {
+            "tracks": 32,
+            "tp": 93,
+            "fp": 104,
+            "fn": 104,
+            "precision": 0.4720812182741117,
+            "recall": 0.4720812182741117,
+            "f1": 0.4720812182741117
+          }
+        },
+        "training_selected": {
+          "bars": 16,
+          "phase_bars": 0,
+          "0.1": {
+            "tracks": 32,
+            "tp": 161,
+            "fp": 224,
+            "fn": 36,
+            "precision": 0.41818181818181815,
+            "recall": 0.817258883248731,
+            "f1": 0.5532646048109966
+          },
+          "0.5": {
+            "tracks": 32,
+            "tp": 166,
+            "fp": 219,
+            "fn": 31,
+            "precision": 0.43116883116883115,
+            "recall": 0.8426395939086294,
+            "f1": 0.570446735395189
+          }
+        }
+      }
+    }
+  },
+  "workflow_run": "https://github.com/djshellshoxxx/CrowdRead/actions/runs/46268458278",
+  "runner_source_commit": "ec2b4b9abb45ae1449d6c978680f9abb2df30f49"
+}
