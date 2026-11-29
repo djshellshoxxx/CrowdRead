@@ -71,6 +71,8 @@ try{
   assert.match(await page.locator("#analysis-stage").innerText(),/Complete/);
   assert.match(await page.locator("#project-state").innerText(),/session only/);
   assert.ok(await page.locator("#preview").isVisible());
+  assert.ok(await page.locator("#tech-add").isEnabled(),"Technique review still receives analysis results");
+  assert.ok(await page.locator("#tech-chart").isVisible());
   assert.ok(parseFloat(await page.locator("#bass-value").innerText())>90);
   async function seek(v){await page.locator("#visual-time").evaluate((el,x)=>{el.value=String(x);el.dispatchEvent(new Event("input",{bubbles:true}));},v);}
   await seek(2.5);await page.waitForFunction(()=>document.querySelector("#rms-value").textContent==="Silence");

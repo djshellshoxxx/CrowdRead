@@ -1,6 +1,6 @@
 # Phase 3A — workspace foundations (incremental implementation)
  
-Scope: the Phase 0 workbench is the available engine. Do not unlock Phase 3B or claim a crowd simulator, setlist, multi-track batch, IndexedDB project save, calibrated confidence or complete translation. Preserve all analysis and Set Quality Lab functionality. This branch covers the existing single-track lifecycle and shared presentation primitives first.
+Scope: the Phase 0 workbench is the available engine. Do not unlock Phase 3B or claim a crowd simulator, setlist, multi-track batch, IndexedDB project save, calibrated confidence or complete translation. Preserve all analysis, Technique Intelligence and Set Quality Lab functionality. This branch covers the existing single-track lifecycle and shared presentation primitives first.
 
 ## Research and rationale
 
@@ -8,8 +8,8 @@ Scope: the Phase 0 workbench is the available engine. Do not unlock Phase 3B or 
 - [MDN color-scheme](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/color-scheme): shared custom-property tokens, native controls aligned with theme; first visit follows OS, explicit selection saved locally. Lab Dark preserves the lab identity. Lab Light offers light surfaces. High Contrast strengthens boundaries; Color-Blind Safe uses a blue/yellow/orange/pink-inspired palette plus text/dash labels (not a guarantee for every form of color vision deficiency).
 - [WAI disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/) and [keyboard interface](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/): native buttons, aria-expanded/controls, predictable DOM order and focus return when content is hidden. Native selects offer discrete sizing without precision dragging.
 - [Ableton interface](https://www.ableton.com/en/live/learn-live/interface/): split browser, workspace, inspector and transport; retain focus on signal.
-- [W3C status messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages): polite live analysis status, real feature-stage progress and indeterminate decode/BPM/key stages; no invented end-to-end completion percentage.
-- [MDN storage quotas](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria): storage.estimate is origin-wide and approximate. Persist only layout/theme; actual audio and observations remain session-only. Project persistence is Phase 3D/core CR-003.
+- [W3C status messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages): polite live analysis status, real feature-stage progress and indeterminate decode/technique/BPM/key stages; no invented end-to-end completion percentage.
+- [MDN storage quotas](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria): storage.estimate is origin-wide and approximate. Persist only layout/theme; actual audio, technique reviews and observations remain session-only. Project persistence is Phase 3D/core CR-003.
 
 ## Palette and measured contrast
 
@@ -43,13 +43,13 @@ Desktop >1100 CSS px: header/theme then grid with library (200/240/290px), minma
     +------------+----------------------------+-------------+
     | preview / clear / retry | progress | save / theme    |
     +-------------------------------------------------------+
-    | real-world evidence / provenance / footer             |
+    | technique review / evidence / provenance / footer             |
     +-------------------------------------------------------+
 
 ## Validation and exact keyboard behavior
 
 - Tab reaches skip link, header links, theme, library toggle and width/input, visual select/scrubber, inspector toggle and width/controls, transport/audio, evidence and footer; Shift+Tab reverses. Enter on skip link focuses stage; no global keyboard shortcuts yet.
-- Enter/Space on native disclosure toggles, updates aria-expanded and leaves focus on button. Hidden contents cannot receive focus. Native select arrows choose sizes/theme. Refresh verifies choices persisted; blocked storage must show session-only warning. No focus trap or automatic focus on load.
+- Enter/Space on native disclosure toggles, updates aria-expanded and leaves focus on button. Hidden contents cannot receive focus. Native select arrows choose sizes/theme. Refresh verifies choices persisted; blocked storage must show session-only warning. Technique review remains full-width below transport with native inputs and accessible numeric readouts. No focus trap or automatic focus on load.
 - Verify 320/390/768/1100/1366/1920 widths and 200%/400% zoom; tables may scroll in their region; page must not overflow. Touch targets, screen reader names, focus contrast and non-color status in all themes; forced colors and reduced motion; Chromium/Firefox/WebKit and real mobile devices. Test file/transport controls with keyboard only.
 - Decode valid local fixture, observe actual phases, 100% only on complete, malformed-file failure and retry, clear/cancel and no stale worker updates. Test storage denied/corrupt preference cases, reload after collapse, no external requests. Manual assistive-technology review still required.
 - Automated regression: npm test; npm run build; production browser smoke. Do not claim passed until actual run at the reviewed head.
@@ -57,3 +57,7 @@ Desktop >1100 CSS px: header/theme then grid with library (200/240/290px), minma
 ## Remaining 3A gate
 
 E1: real multi-track library/filtering and contextual track/transition inspector depend on core timeline; transport is currently native single-track playback, not a sticky global set transport. E2: only the existing single-file job has lifecycle progress and retry; full batch/low-confidence reporting depends on qualified analysis and multi-track scheduling. E3: preference persistence is real; no project IndexedDB store exists, origin usage is honestly labeled, observations still require export. K1: four theme token sets and chart colors, full contrast/device review pending. L1: keyboard baseline and existing data table; manual accessibility audit pending. L2: new dynamic workspace/analysis strings centralized; existing static HTML, visual labels and Set Quality Lab still need migration before full i18n. Owner confirmation required before Phase 3B.
+
+## Concurrent integration
+
+Reconciled against main 7d0891a09a293c7255c403836ae2486df00756a4, preserving the concurrent Technique Intelligence implementation and its tests. The technique canvases now follow shared palette tokens. Existing analysis worker candidate replies remain wired through the original inspector.

@@ -9,6 +9,7 @@
 <title>CrowdRead | Circuit Drift Labs</title>
 <link rel="stylesheet" href="./src/style.css">
 <link rel="stylesheet" href="./src/visuals.css">
+<link rel="stylesheet" href="./src/techniques.css">
 <link rel="stylesheet" href="./src/workspace.css">
 </head>
 <body>
@@ -57,6 +58,23 @@
   <section class="transport-bar" aria-labelledby="transport-title"><h2 id="transport-title">Transport / analysis / storage</h2>
     <div><h3>Local preview</h3><audio id="preview" controls preload="metadata" hidden aria-label="Play local source audio"></audio><div class="transport-controls"><button id="cancel" type="button" disabled>Clear / cancel</button><button id="retry-analysis" type="button" disabled>Retry analysis</button></div><p id="status" role="status" aria-live="polite" aria-atomic="true">No audio loaded.</p><p id="analysis-file">No track selected</p><p id="analysis-stage">Idle</p><progress id="analysis-progress" aria-label="Current analysis stage progress" max="100" value="0"></progress></div>
     <div><h3>Local save status</h3><p id="preference-state" role="status">Preferences not yet saved</p><p id="project-state">Audio and observations: session only. Export observations before leaving.</p><p id="storage-state">Checking browser storage…</p><p id="theme-state">Theme: system</p></div>
+  </section>
+  <section aria-labelledby="techniques-title" id="techniques">
+    <h2 id="techniques-title">Technique intelligence / experimental</h2>
+    <p>Inspect acoustic candidates, annotate DJ techniques and compare hypothetical response contributions. These are not observed or calibrated crowd reactions.</p>
+    <p class="hint">Automatic cues: bass return, contrast fall, spectral rise, brief gap and short repeat. MCs, vocals, scratches, reverses, named effects and semantic drops require review or manual tagging.</p>
+    <div class="tech-controls"><label>Technique <select id="tech-type"></select></label><label>Start (s) <input id="tech-start" type="number" min="0" step="0.01" value="0"></label><label>End (s) <input id="tech-end" type="number" min="0" step="0.01" value="1"></label><button id="tech-cursor" type="button" disabled>Use studio cursor</button><button id="tech-add" type="button" disabled>Add annotation</button></div>
+    <p id="tech-help" class="hint"></p>
+    <details><summary>Scenario assumptions and preferences</summary><p class="hint">All defaults are illustrative and editable, not fitted to studies. The per-type count budget is a review preference, not a scientific overuse limit.</p><div class="tech-controls"><label>Lookback (s) <input id="tech-window" type="number" min="10" max="300" step="1" value="60"></label><label>Review above uses / type <input id="tech-budget" type="number" min="1" max="20" step="1" value="3"></label><label>Response decay (s) <input id="tech-recovery" type="number" min="1" max="60" step="1" value="8"></label><label>Repetition sensitivity <input id="tech-sensitivity" type="number" min="0" max="2" step="0.05" value="0.65"></label></div><label><input type="checkbox" id="tech-candidates"> Include unconfirmed cues (exploratory)</label><div id="tech-weights" class="tech-controls"></div></details>
+    <p id="tech-status" role="status">Load a local audio file or mix excerpt.</p>
+    <h3>Hypothetical technique response / signed index</h3><canvas id="tech-chart" role="img" aria-label="Two illustrative technique-response scenarios over source time. Use the inspector for numeric values."></canvas>
+    <p class="hint">Solid teal: supportive. Dashed orange: repetition-sensitive. Blank = no active modeled evidence. Not a crowd-energy score or confidence interval.</p>
+    <label for="tech-inspect">Inspect time</label><input id="tech-inspect" type="range" min="0" max="0" step="0.1" value="0" disabled><output id="tech-readout" class="mono" for="tech-inspect">—</output>
+    <h3>Exposure / repeated use</h3><label>Technique <select id="tech-filter"></select></label><canvas id="tech-density" role="img" aria-label="Rolling technique counts and review threshold over source time"></canvas>
+    <p class="hint">Teal: rolling count. Dashed amber: your review budget. Solid white and dotted grey markers: confirmed and unreviewed onsets.</p>
+    <div class="table-scroll"><table><caption>Exposure by modeled type</caption><thead><tr><th>Technique</th><th>Uses</th><th>Uses/min</th><th>Time share</th><th>Median spacing</th></tr></thead><tbody id="tech-summary"></tbody></table></div><p id="tech-overlap" class="hint"></p>
+    <div class="table-scroll"><table><caption>Review events — reclassify, confirm, reject or seek</caption><thead><tr><th>Source seconds</th><th>Technique</th><th>Evidence / status</th><th>Actions</th></tr></thead><tbody id="tech-events"></tbody></table></div>
+    <button id="tech-export" type="button" disabled>Export technique review JSON</button><p class="hint">Session-only; export contains annotations, source-relative timestamps and assumptions, no audio or filenames. <a href="https://github.com/djshellshoxxx/CrowdRead/blob/main/docs/research/TECHNIQUE_INTELLIGENCE.md">Evidence and validation plan</a>.</p>
   </section>
   <section aria-labelledby="research"><h2 id="research">05 / Real-world evidence</h2><p>Two independent research datasets inform the design. These are research-baseline results, not app-level accuracy or confidence.</p><div id="research-results" class="research-grid"></div><p id="research-limit" class="hint"></p>
     <div class="research-links"><a href="https://github.com/MTG/musav-dataset">MusAV source (Bogdanov et al., 2022)</a><a href="https://github.com/rubycrocker/FME-24-dataset">FME-24 source (Crocker &amp; Fazekas, 2024)</a><a href="https://github.com/djshellshoxxx/CrowdRead/tree/main/docs/research">Reproducible research records</a></div>

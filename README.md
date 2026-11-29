@@ -52,6 +52,10 @@ The DJ expansion covers editable beatgrids and cues, tonal/rhythmic matching, dy
 
 The local-only manual comparison page at `public/set-quality/` visualizes eight independent reviewer dimensions, five ordinal levels, unknown coverage, genre/slot guidance and A/B priorities. It is a research annotation aid, not an automatic quality score. After a successful Pages build, the relative route is `set-quality/`. Automatic diagnostics depend on the core timeline and Mix Intelligence qualification; see the [specification](docs/SET_QUALITY.md).
 
+### Technique Intelligence (experimental)
+
+The local audio workbench adds reviewable acoustic candidates and annotations for MCs, vocals, scratching, reversing, rewinds, glitch/stutter, rises, drops, breakdowns and effects. It graphs repetition and editable hypothetical response scenarios, not audience predictions. See [research and evaluation](docs/research/TECHNIQUE_INTELLIGENCE.md). Phase 1 authorized; empirical validation remains open.
+
 ### Workspace foundations (Phase 3A, incremental)
 
 See [Phase 3A workspace design and acceptance checklist](docs/PHASE-3A.md). The shell work extends the existing Phase 0 single-track analyzer without enabling unimplemented crowd or setlist features.
