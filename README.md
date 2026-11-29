@@ -8,10 +8,11 @@ CrowdRead helps DJs explore how track structure, tension and release, transition
 
 ## Planned experience
 
-- Import local tracks; inspect waveform, tempo candidates, beat grid, key, loudness, spectral features and editable structural cues.
+- Import local WAV, Ogg Vorbis/Opus, MP3 and FLAC tracks; inspect waveform, tempo candidates, beat grid, key, loudness, spectral features and editable structural cues.
 - Visualize musical tension, release, groove and intensity separately, rather than equating loudness with audience enjoyment.
 - Plan actual played portions, cue points, tempo changes, overlapping transitions and double drops.
 - Compare set versions, lock tracks, choose artistic goals and evaluate alternative sequencing.
+- Assess the actual overlapping cue regions of a transition: beat/phrase fit, harmonic compatibility, complementary frequency bands, EQ-assisted blending, headroom and prolonged relative brightness; audition locally rendered alternatives.
 - Explore plausible audience-response scenarios with adjustable context and uncertainty.
 - Export cue sheets and portable projects; compare plans with actual set history and optional private feedback.
 
@@ -28,6 +29,7 @@ CrowdRead helps DJs explore how track structure, tension and release, transition
 
 - [Product and engineering specification](docs/SPECIFICATION.md)
 - [Research evidence and gaps](docs/RESEARCH.md)
+- [Mix Intelligence: music theory, spectral blending, EQ and listening comfort](docs/MIX_INTELLIGENCE.md)
 - [Validation protocol](docs/VALIDATION.md)
 - [Implementation roadmap](docs/ROADMAP.md)
 
