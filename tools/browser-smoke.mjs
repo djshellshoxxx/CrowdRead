@@ -155,11 +155,16 @@ try{
   await page.locator("#audition-render").click();
   await page.waitForFunction(()=>!document.querySelector("#audition-results").hidden);
   assert.match(await page.locator("#audition-metrics").innerText(),/samples above full scale/);
+  assert.equal(await page.locator("#audition-spectrum table").first().locator("tbody tr").count(),9);
+  assert.match(await page.locator("#audition-spectrum").innerText(),/excerpt time covered/);
+  await page.locator("#audition-spectrum summary").click();
+  assert.ok(await page.locator("#audition-spectrum table").last().isVisible());
   assert.match(await page.locator("#audition-status").innerText(),/Both source SHA-256 hashes match/);
   assert.ok((await page.locator("#audition-original").getAttribute("src")).startsWith("blob:"));
   await page.locator("#audition-offset").fill("1");await page.locator("#audition-offset").press("Tab");
   assert.ok(await page.locator("#audition-results").isHidden());
   assert.equal(await page.locator("#audition-original").getAttribute("src"),null);
+  assert.equal(await page.locator("#audition-spectrum table").count(),0);
   await page.locator("#audition-clear").click();
   assert.ok(await page.locator("#audition-render").isDisabled());
   const planDownload=page.waitForEvent("download");await page.locator("#plan-export").click();
