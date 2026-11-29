@@ -65,3 +65,9 @@ CR-030 Research mode: export versioned de-identified annotations, synthetic fixt
 
 ## Work governance
 One issue/PR per cohesive milestone, reuse existing branches and avoid competing implementations. Start every worker by checking main, open changes and task ownership; don't overwrite prior documents. Record exact source revision, changed behavior, tests and blockers. Small code changes with tests, no weakened assertions. No deployment status claim until actual Pages load verified. No feature-completion or accuracy percentage without measurable acceptance evidence. Keep research claims updated with links, model versions and dataset provenance.
+
+## DJ workbench expansion — core-first sequencing
+
+See [DJ_FEATURES.md](DJ_FEATURES.md) for DJ-01–DJ-26, detailed acceptance criteria and the crosswalk. Existing CR and Mix Intelligence requirements remain canonical; reuse shared components instead of duplicate implementations. Research/test design can occur ahead of implementation. Core CR-001–009 plus basic CR-G manual history/review come first, including foundational beatgrid and cue editing. Preserve Mix Intelligence priorities and the required audio-format compatibility.
+
+After core functional gates: (1) DJ-03–09, DJ-15 and DJ-18 mixing, harmony/rhythm, transition and set planning; (2) DJ-11–13 and DJ-16–17 library, graph and interchange; (3) DJ-10/14/19–22 workflow, loop, mood, booth, review and learning; (4) DJ-23–26 advanced research. Retain original CR-010–030 work IDs and consolidate overlap. Crowd validation blockers must not stop deterministic musical features; label unvalidated scenarios honestly. No autonomous execution or deployment is implied.
