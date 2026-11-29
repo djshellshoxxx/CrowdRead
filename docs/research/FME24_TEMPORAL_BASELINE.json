@@ -1,0 +1,28 @@
+{
+  "dataset": "FME-24",
+  "source": "https://github.com/rubycrocker/FME-24-dataset",
+  "revision": "a26893cc1fc49f46f82df07c7714e23f819628e5",
+  "file": "2026-csvs/emotion_clean_dataset_29APRIL2026.csv",
+  "blob": "36b03ef47eb7ee6a47b169c432038a162e13a9fe",
+  "rows": 1784,
+  "valid": 1784,
+  "invalid": 0,
+  "participants": 98,
+  "uniqueExcerptPaths": 422,
+  "participantExcerptGroups": 702,
+  "multiTimestampGroups": 509,
+  "equalTimestampTransitionsExcluded": 33,
+  "arousal": {
+    "n": 1049,
+    "meanAbsoluteChange": 0.26648316109422526,
+    "median": 0.18,
+    "fractionOverPoint2": 0.43088655862726405
+  },
+  "valence": {
+    "n": 1049,
+    "meanAbsoluteChange": 0.2786228466446062,
+    "median": 0.18500000000000003,
+    "fractionOverPoint2": 0.4432793136320305
+  },
+  "method": "At consecutive distinct original annotation times for each participant/excerpt, evaluate absolute error of previous-rating persistence. Aggregate transitions, no imputation, exclude missing/nonfinite/out-of-scale. Event-selected annotation times, not evenly sampled. Descriptive, not DnB, no generalization to crowds."
+}
