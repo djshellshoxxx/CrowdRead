@@ -23,3 +23,5 @@
 @media(max-width:600px){.plan-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.plan-rows{max-height:570px}.plan-row-actions button{flex:1}.plan-row-actions .plan-lock{flex-basis:100%}.plan-source{padding:10px}#plan-chart{height:260px}}
 
 .plan-transition{margin-top:24px}.plan-transition table{min-width:660px}.plan-transition .plan-row>strong{overflow-wrap:anywhere}.plan-transition caption{text-align:left;color:var(--muted);font-size:12px;padding:6px 0}
+
+.plan-audition{margin-top:24px;min-width:0}.plan-audition select,.plan-audition input{min-width:0;max-width:100%}.plan-audition audio{display:block;width:100%;max-width:480px;margin:8px 0 16px}.plan-audition #audition-eq{margin:12px 0}.plan-audition p{overflow-wrap:anywhere}
