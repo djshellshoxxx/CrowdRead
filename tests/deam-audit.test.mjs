@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {parseDEAM,summarizeDEAM} from '../tools/audit-deam-static.mjs';
+const h="song_id, valence_mean, valence_std, arousal_mean, arousal_std";
+const first=h+"\n1,3,1,2,1\n2,5,1,4,1\n";
+const second=h+",valence_ max_mean,valence_min_mean,arousal_max_mean,arousal_min_mean\n3,7,1,6,1,8,6,7,5\n4,3,2,2,1,4,2,3,1\n";
+test("calculates nondegenerate oracle regression using held-out cohort",()=>{const r=summarizeDEAM(first,second);assert.equal(r.all.songs,4);assert.equal(r.oracleArousalToValence.slope,1);assert.equal(r.oracleArousalToValence.linearFromHumanArousalRating.mae,0);assert.equal(r.oracleArousalToValence.constantMeanBaseline.mae,2);});
+test("constant arousal training does not publish fabricated numeric regression",()=>{const r=summarizeDEAM(h+"\n1,3,1,2,1\n2,5,1,2,1\n",second);assert.equal(r.oracleArousalToValence.slope,null);assert.equal(r.oracleArousalToValence.linearFromHumanArousalRating,null);assert.equal(r.first.meanRatingPearson,null);assert.ok(Number.isFinite(r.oracleArousalToValence.constantMeanBaseline.mae));});
+test("rejects empty training or evaluation cohorts",()=>{assert.throws(()=>summarizeDEAM(h,second),/Both cohorts/);assert.throws(()=>summarizeDEAM(first,second.split("\n")[0]),/Both cohorts/);});
+test("rejects duplicate song identifiers and nonfinite or missing ratings",()=>{assert.throws(()=>summarizeDEAM(first,second.replace("\n3,","\n1,")),/Duplicate song/);assert.throws(()=>parseDEAM(h+"\n1,NaN,1,4,1"),/Invalid rating/);assert.throws(()=>parseDEAM(h+"\n1,,1,4,1"),/Invalid rating/);});
+test("rejects duplicate column names and inverted extrema",()=>{assert.throws(()=>parseDEAM(h+",song_id\n1,3,1,4,1,1"),/duplicate/);assert.throws(()=>summarizeDEAM(first,second.replace(",8,6,7,5",",6,8,7,5")),/inverted/);});
