@@ -124,6 +124,12 @@ try{
   await editPlan("Track 2 Incoming overlap (s)",2);
   await editPlan("Track 2 Playback rate",2);
   assert.equal(await page.locator("#plan-duration").innerText(),"0:08");
+  assert.match(await page.locator("#plan-transitions").innerText(),/100\.0% known overlap/);
+  assert.equal(await page.locator("#plan-transitions tbody tr").count(),3);
+  assert.ok(await page.locator("#plan-transitions button").count()>0);
+  await page.locator("#plan-transitions button").first().click();
+  assert.equal(await page.locator("#plan-active article").count(),2);
+
   await page.locator("#plan-time").evaluate(el=>{el.value="5";el.dispatchEvent(new Event("input",{bubbles:true}));});
   assert.equal(await page.locator("#plan-active article").count(),2);
   assert.match(await page.locator("#plan-active").innerText(),/source 5 s/);
@@ -152,6 +158,7 @@ try{
   await page.waitForFunction(()=>document.querySelector("#plan-status").textContent.startsWith("Project restored"));
   assert.equal(await page.locator("#plan-count").innerText(),"2");assert.equal(await page.locator("#plan-duration").innerText(),"0:08");
   assert.match(await page.locator("#plan-rows").innerText(),/Imported measurements · unverified/);
+  assert.match(await page.locator("#plan-transitions").innerText(),/Imported measurements · unverified/);
   await page.locator("#plan-time").evaluate(el=>{el.value="5";el.dispatchEvent(new Event("input",{bubbles:true}));});
   assert.equal(await page.locator("#plan-active article").count(),2);
 
