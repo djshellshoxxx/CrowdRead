@@ -57,6 +57,17 @@ export async function decodeDeck(file,expectedDuration,remaining=MAX_SAMPLES,exp
  if(Math.abs(buffer.duration-expectedDuration)>.1)throw new RangeError("Selected file duration does not match planned source (±0.1 s)");
  return buffer;
 }
+// Native decoders at the 22.05 kHz analysis and 44.1 kHz audition rates
+// can round the same encoded source's end by a sample at either rate.
+// Permit only that bounded rounding, never a materially truncated cue.
+export const END_ROUNDING_SECONDS=1/22050+1/RATE;
+export function deckRenderDuration(bufferDuration,from,until,actual,rate){
+ if(!finite(bufferDuration,.001,720)||!finite(from,0,bufferDuration)||from>=bufferDuration||
+    !finite(until,from,720+1e-6)||until<=from||!finite(actual,1/RATE,MAX_WINDOW)||!finite(rate,.5,2)||
+    until-bufferDuration>END_ROUNDING_SECONDS+1e-9)
+  throw new RangeError("Selected file is shorter than cue window");
+ return Math.min(bufferDuration-from,actual*rate,until-from);
+}
 export async function renderAudition(buffers,window,treatment){
  validateTreatment(treatment);
  const length=Math.floor(window.seconds*RATE);
@@ -64,7 +75,8 @@ export async function renderAudition(buffers,window,treatment){
  const ctx=new OfflineAudioContext(2,length,RATE);
  for(let i=0;i<2;i++){
   const {from,until,rate}=window.sources[i],buffer=buffers[i],d=treatment.decks[i];
-  if(!buffer||until>buffer.duration+1/RATE||from<0)throw new RangeError("Selected file is shorter than cue window");
+  if(!buffer)throw new RangeError("Missing decoded source");
+  const sourceDuration=deckRenderDuration(buffer.duration,from,until,length/RATE,rate);
   const source=ctx.createBufferSource();source.buffer=buffer;source.playbackRate.value=rate;
   let node=source;
   for(const [type,hz,key] of [["lowshelf",150,"low"],["peaking",650,"mid"],["highshelf",2000,"high"]]){
@@ -79,7 +91,7 @@ export async function renderAudition(buffers,window,treatment){
    curve[j]=trim*gains(Math.max(0,Math.min(1,(window.offset+t)/window.duration)),treatment.curve)[i]*edge;
   }
   gain.gain.setValueCurveAtTime(curve,0,actual);
-  source.start(0,from,Math.min(buffer.duration-from,actual*rate));
+  source.start(0,from,sourceDuration);
  }
  const rendered=await ctx.startRendering();
  const channels=[rendered.getChannelData(0),rendered.getChannelData(1)];
