@@ -1,3 +1,4 @@
+import {validateBandProfile} from "./band-profile.mjs";
 function validateAsset(asset){
  const a=asset?.overview;
  if(!asset||typeof asset.name!=="string"||!a||!Number.isFinite(a.duration)||a.duration<=0||a.duration>1200||!Array.isArray(a.frames)||!a.frames.length||a.frames.length>1201)throw new RangeError("Invalid track analysis");
@@ -9,6 +10,7 @@ function validateAsset(asset){
   end=f.end;
  }
  if(Math.abs(end-a.duration)>eps)throw new RangeError("Source frames do not cover duration");
+ if(a.bandProfile!==undefined)validateBandProfile(a.bandProfile,a.duration);
  return a;
 }
 
@@ -29,7 +31,12 @@ export function buildSetPlan(assets,items){
   const lane=overlap>0&&prev?1-prev.lane:0;
   const frames=[];
   for(const f of a.frames){const left=Math.max(f.start,cueIn),right=Math.min(f.end,cueOut);if(right>left)frames.push({...f,sourceStart:left,sourceEnd:right,start:start+(left-cueIn)/rate,end:start+(right-cueIn)/rate});}
-  spans.push({...item,name:asset.name,start,end,lane,frames});duration=end;overlapSec+=overlap;
+  const bandProfile=a.bandProfile;
+  const fine=bandProfile?{bandUpperHz:bandProfile.upperHz,bandFrames:bandProfile.frames.flatMap(f=>{
+   const left=Math.max(f.start,cueIn),right=Math.min(f.end,cueOut);
+   return right>left?[{powers:f.powers,start:start+(left-cueIn)/rate,end:start+(right-cueIn)/rate}]:[];
+  })}:{};
+  spans.push({...item,name:asset.name,start,end,lane,frames,...fine});duration=end;overlapSec+=overlap;
  }
  return {duration,overlapSec,spans};
 }

@@ -24,6 +24,39 @@ function fftPower(samples, start, count, n) {
   return Float64Array.from({ length: n / 2 + 1 }, (_, i) => (re[i] ** 2 + im[i] ** 2) * (i === 0 || i === n / 2 ? 1 : 2));
 }
 
+// Quarter-second, per-channel Hann-window mean-square band estimates.
+// One-sided FFT normalization: sum of bins / (FFT length * sum(window^2)).
+// Zero-padding changes bin spacing, not physical time resolution.
+export function sourceBandProfile(channels, sampleRate) {
+  const step = Math.round(sampleRate / 4), length = channels[0].length;
+  const upperHz = Math.min(20000, sampleRate / 2), frames = [];
+  for (let start = 0; start < length; start += step) {
+    const count = Math.min(step, length - start), end = start + count;
+    let powers = null;
+    // Insufficient support for useful low-frequency resolution.
+    if (count >= Math.ceil(sampleRate / 20)) {
+      let n = 1; while (n < count) n *= 2;
+      let windowEnergy = 0;
+      for (let i = 0; i < count; i++) {
+        const w = .5 - .5 * Math.cos(2 * Math.PI * i / (count - 1));
+        windowEnergy += w*w;
+      }
+      powers = [0,0,0];
+      const denom = n * windowEnergy * channels.length;
+      for (const channel of channels) {
+        const bins = fftPower(channel, start, count, n);
+        for (let k = 1; k < bins.length; k++) {
+          const hz = k * sampleRate / n;
+          if (hz < 20 || hz > upperHz) continue;
+          powers[hz < 150 ? 0 : hz < 2000 ? 1 : 2] += bins[k] / denom;
+        }
+      }
+    }
+    frames.push({start:start/sampleRate,end:end/sampleRate,powers});
+  }
+  return {version:"hann-band-power-v1",upperHz,frames};
+}
+
 function dbfs(power) { return power > 0 ? Math.max(-120, 10 * Math.log10(power)) : null; }
 
 export function analyzePCM(channels, sampleRate, onProgress = () => {}) {
@@ -65,7 +98,7 @@ export function analyzePCM(channels, sampleRate, onProgress = () => {}) {
     totalPower += power; totalCount += samples; totalPeak = Math.max(totalPeak, peak);
     if (frames.length % 5 === 0 || end === length) onProgress(end / length);
   }
-  return { analysisVersion: "pcm-overview-v1", duration, sampleRate, channelCount: channels.length, rmsDbfs: dbfs(totalPower / totalCount), peak: totalPeak, frames, wave };
+  return { analysisVersion: "pcm-overview-v1", duration, sampleRate, channelCount: channels.length, rmsDbfs: dbfs(totalPower / totalCount), peak: totalPeak, frames, wave, bandProfile: sourceBandProfile(channels, sampleRate) };
 }
 
 export function makeTimeline(tracks) {

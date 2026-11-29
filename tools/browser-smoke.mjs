@@ -149,6 +149,8 @@ try{
   const projectText=await readFile(projectPath,"utf8"),project=JSON.parse(projectText);
   assert.equal(project.kind,"crowdread-set-project");assert.equal(project.assets.length,1);
   assert.equal(project.occurrences.length,2);assert.ok(project.assets[0].overview.frames.length>0);
+  assert.equal(project.schemaVersion,2);assert.equal(project.assets[0].overview.bandProfile.version,"hann-band-power-v1");
+  assert.match(await page.locator("#plan-transitions").innerText(),/Quarter-second Hann-window band power/);
   await page.locator("#plan-open").setInputFiles({name:"broken.json",mimeType:"application/json",buffer:Buffer.from("{}")});
   await page.waitForFunction(()=>document.querySelector("#plan-status").textContent.startsWith("Project not restored"));
   assert.equal(await page.locator("#plan-count").innerText(),"2");
