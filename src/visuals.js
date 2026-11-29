@@ -2,6 +2,7 @@ import { chartValue, frameAt, peakBuckets } from "../visual-lab/metrics.mjs";
 import musav from "../docs/research/MUSAV_BASELINE.json";
 import fme from "../docs/research/FME24_TEMPORAL_BASELINE.json";
 import deam from "../docs/research/DEAM_STATIC_AUDIT.json";
+import raveform from "../docs/research/RAVEFORM_AGGREGATE.json";
 import { createSetPlanner } from "./set-planner.js";
 
 const $ = id => document.getElementById(id);
@@ -38,7 +39,10 @@ function evidence(){
   }
   const temporal=node("article",undefined,"research-card");temporal.append(node("h3","Time-varying ratings"),node("strong",(100*fme.arousal.fractionOverPoint2).toFixed(1)+"%","research-number"),node("p",fme.arousal.n+" adjacent FME-24 annotation changes · arousal moved >0.2 on −1 to +1 scale","hint"));panel.append(temporal);
   const variation=node("article",undefined,"research-card");variation.append(node("h3","Listener variation"),node("strong",deam.all.arousal.meanAnnotatorSD.toFixed(2)+" / 9","research-number"),node("p",deam.all.songs+" DEAM songs · mean within-song arousal rating SD (scale 1–9); public mirror, official archive not cross-checked.","hint"));panel.append(variation);
-  $("research-limit").textContent="Research baselines, not CrowdRead accuracy. MusAV contained "+musav.dnbTaggedTracks+" DnB-tagged track under our explicit genre filter and no two-track DnB comparison. FME-24 uses film excerpts and change-selected annotations. DEAM listener-rated arousal-to-valence regression performed worse than a constant baseline in the separate 58-song cohort. None calibrates actual dance-floor response.";
+  const bpm=raveform.dnb_fixed_174_bpm_baseline,phrase=raveform.dnb_reference_anchor_phrase_baselines,first=phrase.fold_held_out_fitted_bars.one_second;
+  const tempoCard=node("article",undefined,"research-card");tempoCard.append(node("h3","Fixed tempo prior"),node("strong",(100*bpm.fraction_within_0_5_bpm).toFixed(1)+"%","research-number"),node("p",bpm.within_0_5_bpm+" / "+bpm.n+" Raveform DnB annotations within ±0.5 BPM of 174; not a measured tempo estimator.","hint"));panel.append(tempoCard);
+  const phraseCard=node("article",undefined,"research-card");phraseCard.append(node("h3","Fixed phrase prior"),node("strong",(100*first.recall).toFixed(1)+"%","research-number"),node("p",first.tp+" / "+phrase.eligible_single_tempo_first_downbeat+" eligible first drops within ±1 s with held-fold-out phrase fit; annotated tempo/downbeat supplied.","hint"));panel.append(phraseCard);
+  $("research-limit").textContent="Research baselines, not CrowdRead accuracy. MusAV contained "+musav.dnbTaggedTracks+" DnB-tagged track under our explicit genre filter and no two-track DnB comparison. FME-24 uses film excerpts and change-selected annotations. DEAM listener-rated arousal-to-valence regression performed worse than a constant baseline in the separate 58-song cohort. Raveform contains "+raveform.accepted_tracks+" accepted track annotations, including "+raveform.dnb.tracks+" DnB tracks; no no-drop tracks, and phrase estimates use reference tempo/downbeat. None calibrates actual dance-floor response.";
 }
 
 export function createVisuals(){

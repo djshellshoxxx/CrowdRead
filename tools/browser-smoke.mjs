@@ -34,8 +34,11 @@ try{
   page.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
   page.on("request",r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(origin+"/"))external.push(r.url())});
   await page.goto(origin+prefix);
-  await page.waitForFunction(()=>document.querySelectorAll("#research-results article").length===5);
+  await page.waitForFunction(()=>document.querySelectorAll("#research-results article").length===7);
   assert.match(await page.locator("#research-results").innerText(),/70\.2%/);
+  assert.match(await page.locator("#research-results").innerText(),/33\.5%/);
+  assert.match(await page.locator("#research-results").innerText(),/27\.1%/);
+  assert.match(await page.locator("#research-limit").innerText(),/170 DnB tracks/);
   assert.match(await page.locator("#research-limit").innerText(),/no two-track DnB comparison/);
   assert.equal(await page.locator("#visual-mode option").count(),6);
   // Workspace foundation: native controls, disclosure, persistence and responsive reflow.
