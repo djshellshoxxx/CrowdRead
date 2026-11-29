@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {encodeSetProject,decodeSetProject,PROJECT_MAX_BYTES} from "../src/set-project.mjs";
+import {encodeSetProject,decodeSetProject,PROJECT_MAX_BYTES,allocateSetId} from "../src/set-project.mjs";
 import {buildSetPlan,sourceAt} from "../src/set-plan.mjs";
 const asset={id:"asset-1",name:"<local>.wav",overview:{duration:4,frames:[{start:0,end:4,rmsDbfs:-18,peak:.6,centroidHz:500,bands:[.5,.3,.2]}]},audio:"not exported",path:"not exported"};
 const assets=new Map([[asset.id,asset]]);
@@ -37,4 +37,11 @@ test("bounded deterministic mutation sweep rejects invalid time/rate values with
  let s=7;const baseline=saved();
  for(let n=0;n<150;n++){s=(Math.imul(s,1664525)+1013904223)>>>0;const raw=JSON.parse(baseline);raw.occurrences[n%2][["cueIn","cueOut","rate","overlap"][n%4]]=100+(s%1000);assert.throws(()=>decodeSetProject(JSON.stringify(raw)));}
  assert.equal(saved(),baseline);
+});
+
+test("identifier allocation wraps and skips occupied IDs after hostile maximum serial import",()=>{
+ const raw=JSON.parse(saved());raw.occurrences[1].id="occ-999999999";const restored=decodeSetProject(JSON.stringify(raw));
+ assert.equal(restored.serial,999999999);
+ assert.deepEqual(allocateSetId("occ",restored.serial,new Set(["occ-1","occ-2","occ-999999999"])),{id:"occ-3",serial:3});
+ assert.throws(()=>allocateSetId("occ",Infinity,new Set()));
 });

@@ -1,6 +1,6 @@
 import { buildSetPlan, sourceAt, moveOccurrence, removeOccurrence } from "./set-plan.mjs";
 import "./set-planner.css";
-import {encodeSetProject,decodeSetProject,PROJECT_MAX_BYTES} from "./set-project.mjs";
+import {encodeSetProject,decodeSetProject,PROJECT_MAX_BYTES,allocateSetId} from "./set-project.mjs";
 
 const themeColors=()=>{const css=getComputedStyle(document.documentElement);return Object.fromEntries(["aqua","violet","gold","coral","accent","text","plot","edge","muted"].map(key=>[key,css.getPropertyValue("--"+key).trim()]));};
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
@@ -24,6 +24,7 @@ export function createSetPlanner(){
  let palette=themeColors();
  let colors=[palette.aqua,palette.violet,palette.gold,palette.coral,palette.accent,palette.muted];
  const assets=new Map();let current=null,items=[],plan=buildSetPlan(assets,[]),serial=0,time=0,raf=0,last=0,lastDraw=0,playing=false,animationGeneration=0,revision=0,importGeneration=0;
+ function nextId(prefix){const used=new Set([...assets.keys(),...items.map(i=>i.id),...(current?[current.id]:[])]),result=allocateSetId(prefix,serial,used);serial=result.serial;return result.id;}
  function message(s){$("plan-status").textContent=s;}
  function prune(){const ids=new Set(items.map(i=>i.assetId));for(const id of assets.keys())if(!ids.has(id))assets.delete(id);}
  function pause(){playing=false;if(raf)cancelAnimationFrame(raf);raf=0;play.textContent="Preview silent timeline";}
@@ -111,14 +112,14 @@ export function createSetPlanner(){
  play.addEventListener("click",()=>{if(playing){pause();return;}if(!items.length)return;if(time>=plan.duration)inspect(0);playing=true;last=performance.now();lastDraw=0;play.textContent="Pause timeline preview";raf=requestAnimationFrame(tick);});
  mode.addEventListener("change",switchMode);scrub.addEventListener("input",()=>{pause();inspect(Number(scrub.value));draw();});
  canvas.addEventListener("pointerdown",e=>{if(!items.length)return;pause();const b=canvas.getBoundingClientRect(),g=geometry();inspect((e.clientX-b.left-g.left)/g.pw*plan.duration);draw();});
- $("plan-add").addEventListener("click",()=>{if(!current||items.length>=50)return;assets.set(current.id,current);change([...items,{id:"occ-"+(++serial),assetId:current.id,cueIn:0,cueOut:current.overview.duration,rate:1,overlap:0,locked:false}],"Added "+current.name+". Analyse another track or add this track again.");});
+ $("plan-add").addEventListener("click",()=>{if(!current||items.length>=50)return;assets.set(current.id,current);change([...items,{id:nextId("occ"),assetId:current.id,cueIn:0,cueOut:current.overview.duration,rate:1,overlap:0,locked:false}],"Added "+current.name+". Analyse another track or add this track again.");});
  $("plan-clear").addEventListener("click",()=>{if(confirm("Clear all planned occurrences?"))change([],"Set cleared.");});
  $("plan-export").addEventListener("click",()=>{const data={schemaVersion:1,kind:"crowdread-set-planning-report",timelineKind:"planned-source-only",durationSec:plan.duration,overlapSec:plan.overlapSec,occurrences:plan.spans.map(({frames,...s})=>s)};download(JSON.stringify(data,null,2),"crowdread-set-plan.json");});
  $("plan-save").addEventListener("click",()=>{try{download(encodeSetProject(assets,items),"crowdread-set-project.json");message("Project saved locally; contains filenames and derived measurements, not audio.");}catch(e){message("Project not saved: "+e.message);}});
- $("plan-open").addEventListener("change",async()=>{const input=$("plan-open"),file=input.files?.[0];input.value="";const generation=++importGeneration,started=revision;if(!file)return;try{if(file.size>PROJECT_MAX_BYTES)throw Error("Project exceeds 16 MiB");const restored=decodeSetProject(await file.text());if(generation!==importGeneration||started!==revision)return;if(items.length&&!confirm("Replace the current set with this saved project? Unsaved set changes will be lost."))return;pause();revision++;assets.clear();for(const [id,a] of restored.assets)assets.set(id,a);items=restored.items;plan=restored.plan;serial=Math.max(serial,restored.serial);if(current)current={...current,id:"asset-"+(++serial)};time=0;renderRows();refresh();message("Project restored. Imported measurements are unverified; audio is not included.");}catch(e){if(generation===importGeneration&&started===revision)message("Project not restored: "+e.message);}});
+ $("plan-open").addEventListener("change",async()=>{const input=$("plan-open"),file=input.files?.[0];input.value="";const generation=++importGeneration,started=revision;if(!file)return;try{if(file.size>PROJECT_MAX_BYTES)throw Error("Project exceeds 16 MiB");const restored=decodeSetProject(await file.text());if(generation!==importGeneration||started!==revision)return;if(items.length&&!confirm("Replace the current set with this saved project? Unsaved set changes will be lost."))return;pause();revision++;assets.clear();for(const [id,a] of restored.assets)assets.set(id,a);items=restored.items;plan=restored.plan;serial=Math.max(serial,restored.serial);if(current)current={...current,id:nextId("asset")};time=0;renderRows();refresh();message("Project restored. Imported measurements are unverified; audio is not included.");}catch(e){if(generation===importGeneration&&started===revision)message("Project not restored: "+e.message);}});
  if(typeof ResizeObserver!=="undefined")new ResizeObserver(draw).observe(canvas);else window.addEventListener("resize",draw);
  window.addEventListener("pagehide",()=>{pause();revision++;importGeneration++;assets.clear();items=[];current=null;plan=buildSetPlan(assets,[]);time=0;renderRows();refresh();});
  window.addEventListener("crowdread:theme",()=>{palette=themeColors();colors=[palette.aqua,palette.violet,palette.gold,palette.coral,palette.accent,palette.muted];draw();});
  switchMode();refresh();
- return {setCurrent(overview,name){current={id:"asset-"+(++serial),name,overview:{duration:overview.duration,frames:overview.frames}};$("plan-current").textContent="Ready: "+name+" · "+clock(overview.duration);$("plan-add").disabled=items.length>=50;},clearCurrent(){current=null;$("plan-current").textContent="No analysed track to add.";$("plan-add").disabled=true;}};
+ return {setCurrent(overview,name){current={id:nextId("asset"),name,overview:{duration:overview.duration,frames:overview.frames}};$("plan-current").textContent="Ready: "+name+" · "+clock(overview.duration);$("plan-add").disabled=items.length>=50;},clearCurrent(){current=null;$("plan-current").textContent="No analysed track to add.";$("plan-add").disabled=true;}};
 }

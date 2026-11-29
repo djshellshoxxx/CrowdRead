@@ -46,3 +46,10 @@ export function decodeSetProject(text){
  for(const asset of result.assets.values())asset.imported=true;
  return result;
 }
+
+// IDs are bounded even when a saved document supplies the highest permitted serial.
+export function allocateSetId(prefix,serial,used){
+ if(!["asset","occ"].includes(prefix)||!Number.isSafeInteger(serial)||serial<0||serial>999999999||!(used instanceof Set)||used.size>102)fail("Invalid identifier allocation state");
+ for(let n=0;n<=used.size;n++){serial=serial===999999999?1:serial+1;const id=prefix+"-"+serial;if(!used.has(id))return {id,serial};}
+ fail("No project identifier available");
+}
