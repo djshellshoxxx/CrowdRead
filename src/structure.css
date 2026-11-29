@@ -1,0 +1,13 @@
+#structure-panel canvas{height:260px;margin:8px 0 12px}
+#structure-panel .table-scroll{overflow:auto;max-height:300px;margin:12px 0}
+#structure-panel table{border-collapse:collapse;width:100%;font-size:13px}
+#structure-panel caption{text-align:left;font:500 12px var(--mono);padding:8px 0}
+#structure-panel th,#structure-panel td{border-bottom:1px solid var(--edge);padding:8px;text-align:left;vertical-align:top}
+#structure-panel details{border-block:1px solid var(--edge);padding:12px 0;margin:16px 0}
+#structure-panel summary{cursor:pointer;color:var(--teal)}
+.structure-settings{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.structure-settings label{display:flex;flex-direction:column;gap:4px;font-size:12px;max-width:100%}
+.structure-settings input{width:112px;max-width:100%}
+.structure-tension{color:var(--accent)}.structure-intensity{color:var(--teal)}.structure-release{color:var(--gold,var(--warn))}.structure-novelty{color:var(--muted)}
+#structure-time{width:min(100%,580px);display:block}#structure-readout{display:block;overflow-wrap:anywhere}
+@media(max-width:600px){#structure-panel canvas{height:220px}}

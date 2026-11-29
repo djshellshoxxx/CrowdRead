@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="./src/style.css">
 <link rel="stylesheet" href="./src/visuals.css">
 <link rel="stylesheet" href="./src/techniques.css">
+<link rel="stylesheet" href="./src/structure.css">
 <link rel="stylesheet" href="./src/workspace.css">
 </head>
 <body>
@@ -22,7 +23,7 @@
     </a>
     <nav aria-label="Project navigation"><a href="#set-planner">Set planner</a><a href="./set-quality/">Set Quality Lab</a><a href="https://djshellshoxxx.github.io/circuitdriftlabs/#tools">All tools</a><a href="https://github.com/djshellshoxxx/CrowdRead">Source</a></nav>
   </header>
-  <div class="hero"><p class="kicker">CDL / DJ LAB / EXPERIMENTAL</p><h1>Crowd<span>Read.</span></h1><p class="lede">Read the signal. Inspect local audio in multiple visual modes, compare measurable features, and record your own listening observations.</p><p class="tag">PHASE 0 <span>•</span> LOCAL PROCESSING <span>•</span> NO CROWD PREDICTION</p></div>
+  <div class="hero"><p class="kicker">CDL / DJ LAB / EXPERIMENTAL</p><h1>Crowd<span>Read.</span></h1><p class="lede">Read the signal. Inspect local audio in multiple visual modes, compare measurable features, and record your own listening observations.</p><p class="tag">PHASE 1 EXPERIMENTAL <span>•</span> LOCAL PROCESSING <span>•</span> NO CROWD PREDICTION</p></div>
   <div class="workspace-toolbar"><label for="workspace-theme">Theme</label><select id="workspace-theme"><option value="system">System</option><option value="dark">Lab Dark</option><option value="light">Lab Light</option><option value="contrast">High Contrast</option><option value="color-safe">Color-Blind Safe</option></select></div>
   <div class="workspace" id="workspace">
   <aside aria-label="Library" id="library-rail"><div class="rail-head"><button id="library-toggle" type="button" aria-controls="library-panel" aria-expanded="true">Library</button><div id="library-size" class="rail-width"><label for="library-width">Width</label><select id="library-width"><option value="compact">Compact</option><option value="standard" selected>Standard</option><option value="wide">Wide</option></select></div></div><div id="library-panel">
@@ -59,6 +60,19 @@
     <div><h3>Local preview</h3><audio id="preview" controls preload="metadata" hidden aria-label="Play local source audio"></audio><div class="transport-controls"><button id="cancel" type="button" disabled>Clear / cancel</button><button id="retry-analysis" type="button" disabled>Retry analysis</button></div><p id="status" role="status" aria-live="polite" aria-atomic="true">No audio loaded.</p><p id="analysis-file">No track selected</p><p id="analysis-stage">Idle</p><progress id="analysis-progress" aria-label="Current analysis stage progress" max="100" value="0"></progress></div>
     <div><h3>Local save status</h3><p id="preference-state" role="status">Preferences not yet saved</p><p id="project-state">Audio and observations: session only. Export observations before leaving.</p><p id="storage-state">Checking browser storage…</p><p id="theme-state">Theme: system</p></div>
   </section>
+  <section id="structure-panel" aria-labelledby="structure-title">
+    <h2 id="structure-title">Structure / tension laboratory</h2>
+    <p>Inspect candidate sections, anticipation, release and musical intensity at one-second resolution. These are independent, experimental estimates, not measured audience behavior.</p>
+    <p id="structure-status" role="status">Load audio to analyse structure.</p>
+    <canvas id="structure-chart" role="img" aria-label="Tension, release, intensity and structural novelty over source time. Use the inspector and segment table for exact values."></canvas>
+    <p class="hint"><span class="structure-tension">Solid orange: tension</span> · <span class="structure-intensity">Dashed teal: intensity</span> · <span class="structure-release">Amber markers: release</span> · <span class="structure-novelty">Dotted: acoustic novelty</span>. Missing values create gaps. Section bands are candidates.</p>
+    <label for="structure-time">Inspect time</label><input id="structure-time" type="range" min="0" max="0" step="1" value="0" disabled><output id="structure-readout" for="structure-time" class="mono">—</output>
+    <div class="controls"><button id="structure-add" type="button" disabled>Add manual drop at cursor</button><button id="structure-reset" type="button" disabled>Reset drop edits and parameters</button><button id="structure-export" type="button" disabled>Export analysis JSON</button></div>
+    <details><summary>Advanced model parameters</summary><p class="hint">All values are experimental, not fitted. Adjusting them recalculates the analysis immediately. Feature scaling, kernel windows and fixed coefficients are described in the <a href="https://github.com/djshellshoxxx/CrowdRead/blob/main/docs/PHASE-1.md">model specification</a>.</p><div id="structure-settings" class="structure-settings"></div></details>
+    <div class="table-scroll"><table><caption>Drop candidates and manual overrides</caption><thead><tr><th>Source time</th><th>Origin</th><th>Evidence</th><th>Actions</th></tr></thead><tbody id="structure-drops"></tbody></table></div>
+    <div class="table-scroll"><table><caption>Tentative functional segments</caption><thead><tr><th>Source interval</th><th>Label</th><th>Origin</th></tr></thead><tbody id="structure-segments"></tbody></table></div>
+    <p class="hint">Rhythm features use the strongest sampled-power channel; level and bands come from the multichannel overview. A drop may be missed or incorrectly detected. Model validation against held-out human ratings is still pending.</p>
+  </section>
   <section aria-labelledby="techniques-title" id="techniques">
     <h2 id="techniques-title">Technique intelligence / experimental</h2>
     <p>Inspect acoustic candidates, annotate DJ techniques and compare hypothetical response contributions. These are not observed or calibrated crowd reactions.</p>
@@ -79,7 +93,7 @@
   <section aria-labelledby="research"><h2 id="research">05 / Real-world evidence</h2><p>Three independent research datasets inform the design. These are research-baseline results, not app-level accuracy or confidence.</p><div id="research-results" class="research-grid"></div><p id="research-limit" class="hint"></p>
     <div class="research-links"><a href="https://github.com/MTG/musav-dataset">MusAV source (Bogdanov et al., 2022)</a><a href="https://github.com/rubycrocker/FME-24-dataset">FME-24 source (Crocker &amp; Fazekas, 2024)</a><a href="https://cvml.unige.ch/databases/DEAM/">DEAM dataset</a><a href="https://github.com/djshellshoxxx/CrowdRead/tree/main/docs/research">Reproducible research records</a></div>
   </section>
-  <footer><p>No uploads, accounts, analytics or external runtime assets. Audio is held in memory for processing. The preview uses only a local object URL.</p><div><a href="https://djshellshoxxx.github.io/circuitdriftlabs/">Circuit Drift Labs home</a><span class="mono">v0.0.1 / PHASE 0</span></div></footer>
+  <footer><p>No uploads, accounts, analytics or external runtime assets. Audio is held in memory for processing. The preview uses only a local object URL.</p><div><a href="https://djshellshoxxx.github.io/circuitdriftlabs/">Circuit Drift Labs home</a><span class="mono">v0.0.1 / PHASE 1 EXPERIMENTAL</span></div></footer>
 </main>
 <script type="module" src="./src/main.ts"></script>
 </body>

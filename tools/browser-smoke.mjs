@@ -71,6 +71,33 @@ try{
   assert.match(await page.locator("#analysis-stage").innerText(),/Complete/);
   assert.match(await page.locator("#project-state").innerText(),/session only/);
   assert.ok(await page.locator("#preview").isVisible());
+  // Phase 1 integration: both new panels use the real decoded source clock.
+  assert.match(await page.locator("#structure-status").innerText(),/tentative sections/);
+  assert.ok(await page.locator("#structure-segments tr").count()>0);
+  await page.locator("#structure-time").evaluate(el=>{el.value="5";el.dispatchEvent(new Event("input",{bubbles:true}));});
+  await page.locator("#structure-add").click();
+  assert.match(await page.locator("#structure-drops").innerText(),/5\.0 s[\s\S]*manual/);
+  const structureDownload=page.waitForEvent("download");await page.locator("#structure-export").click();
+  const structureSaved=JSON.parse(await readFile(await (await structureDownload).path(),"utf8"));
+  assert.equal(structureSaved.modelVersion,"structure-tension-v1");assert.equal(structureSaved.features.length,8);
+  assert.equal(structureSaved.curve[2].tension,null);assert.ok(structureSaved.drops.some(d=>d.timeSec===5&&d.source==="manual"));
+  assert.ok(!Object.hasOwn(structureSaved,"filename"));
+  await page.locator("#structure-drops").getByRole("button",{name:"Exclude",exact:true}).first().click();
+  assert.match(await page.locator("#structure-drops").innerText(),/excluded/);
+  await page.locator("#structure-reset").click();
+  assert.ok(!(await page.locator("#structure-drops").innerText()).includes("manual"));
+  // Confirmed technique annotation changes the graph/export; reject excludes it.
+  await page.locator("#tech-type").selectOption("mc");await page.locator("#tech-start").fill("4");await page.locator("#tech-end").fill("5");await page.locator("#tech-add").click();
+  assert.match(await page.locator("#tech-status").innerText(),/1 confirmed/);
+  await page.locator("#tech-filter").selectOption("mc");
+  await page.locator("#tech-inspect").evaluate(el=>{el.value="4";el.dispatchEvent(new Event("input",{bubbles:true}));});
+  assert.match(await page.locator("#tech-readout").innerText(),/1 recent MC/);
+  const techDownload=page.waitForEvent("download");await page.locator("#tech-export").click();
+  const techSaved=JSON.parse(await readFile(await (await techDownload).path(),"utf8"));
+  assert.equal(techSaved.modeledCount,1);assert.equal(techSaved.summary.find(s=>s.type==="mc").count,1);assert.ok(!Object.hasOwn(techSaved,"filename"));
+  const manualRow=page.locator("#tech-events tr").filter({hasText:"DJ annotation"});await manualRow.getByRole("button",{name:"Reject",exact:true}).click();
+  assert.match(await page.locator("#tech-status").innerText(),/0 confirmed/);
+
   assert.ok(await page.locator("#tech-add").isEnabled(),"Technique review still receives analysis results");
   assert.ok(await page.locator("#tech-chart").isVisible());
   assert.ok(parseFloat(await page.locator("#bass-value").innerText())>90);
@@ -121,7 +148,7 @@ try{
   await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:"reduce"});await page.locator("#visual-mode").selectOption("waveform");assert.equal(await page.locator("#wave").evaluate(e=>getComputedStyle(e).animationName),"none");
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"Mobile layout must not overflow horizontally");
   await page.screenshot({path:"qa-artifacts/mobile-waveform.png",fullPage:true,animations:"disabled"});
-  await page.locator("#cancel").click();assert.equal(await page.locator("#rms-value").innerText(),"—");assert.ok(await page.locator("#preview").isHidden());assert.ok(await page.locator("#visual-time").isDisabled());assert.equal(await page.locator("#plan-count").innerText(),"2");assert.ok(await page.locator("#plan-add").isDisabled());
+  await page.locator("#cancel").click();assert.equal(await page.locator("#rms-value").innerText(),"—");assert.ok(await page.locator("#preview").isHidden());assert.ok(await page.locator("#visual-time").isDisabled());assert.ok(await page.locator("#structure-time").isDisabled());assert.ok(await page.locator("#tech-inspect").isDisabled());assert.equal(await page.locator("#structure-segments tr").count(),0);assert.equal(await page.locator("#plan-count").innerText(),"2");assert.ok(await page.locator("#plan-add").isDisabled());
   await page.locator("#file").setInputFiles({name:"bad.wav",mimeType:"audio/wav",buffer:Buffer.from("not a wave")});await page.waitForFunction(()=>document.querySelector("#status").textContent.startsWith("Unable to analyse file"));
   assert.match(await page.locator("#analysis-stage").innerText(),/Failed/);
   assert.ok(await page.locator("#retry-analysis").isEnabled());
