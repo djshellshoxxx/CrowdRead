@@ -57,3 +57,15 @@ test("schema 3 preserves exact source identities without trusting imported measu
  for(const bad of [null,123,"a".repeat(63),"g".repeat(64)]){raw.assets[0].sourceHash=bad;assert.throws(()=>decodeSetProject(JSON.stringify(raw)),/Invalid source SHA-256/);}
  assert.equal(JSON.parse(saved()).schemaVersion,1);
 });
+
+test("schema 4 persists ordered pair treatments and source identity, but not audition audio or offset",()=>{
+ const h="b".repeat(64),identified=new Map([[asset.id,{...asset,sourceHash:h}]]),treatment={curve:"equal-power",decks:[{gain:-3,low:-24,mid:0,high:2},{gain:1,low:0,mid:-4,high:6}],audio:"discard",offset:1};
+ const text=encodeSetProject(identified,items,[{a:"occ-2",b:"occ-3",treatment}]),raw=JSON.parse(text),restored=decodeSetProject(text);
+ assert.equal(raw.schemaVersion,4);assert.equal(restored.assets.get(asset.id).sourceHash,h);
+ assert.equal(restored.treatments[0].treatment.curve,"equal-power");assert.equal(restored.treatments[0].treatment.decks[0].low,-24);
+ assert.ok(!text.includes("discard"));assert.equal(encodeSetProject(restored.assets,restored.items,restored.treatments),text);
+ assert.deepEqual(decodeSetProject(saved()).treatments,[]);
+ for(const mutate of [x=>delete x.treatments,x=>x.treatments.push(x.treatments[0]),x=>x.treatments[0].a="occ-3",x=>x.occurrences[1].overlap=0,x=>x.treatments[0].treatment.decks[0].gain=7,x=>x.treatments[0].treatment.curve="unknown"]){
+  const bad=JSON.parse(text);mutate(bad);assert.throws(()=>decodeSetProject(JSON.stringify(bad)));
+ }
+});
