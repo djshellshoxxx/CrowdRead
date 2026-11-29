@@ -1,3 +1,4 @@
+import {sourceHash} from "./source-identity.mjs";
 import type { Reply, Request } from "./analysis.worker";
 import { createVisuals } from "./visuals.js";
 import { initWorkspace } from "./workspace";
@@ -22,7 +23,11 @@ async function load(file:File){
   cancel.disabled=false;input.disabled=true;decoding=true;status.textContent=en.decoding(file.name);
   try {
     const offline=new OfflineAudioContext(1,1,22050);
-    const buffer=await offline.decodeAudioData(await file.arrayBuffer());
+    const bytes=await file.arrayBuffer();
+    if(run!==epoch)return;
+    const hash=await sourceHash(bytes);
+    if(run!==epoch)return;
+    const buffer=await offline.decodeAudioData(bytes);
     if(run!==epoch)return;
     if(!Number.isFinite(buffer.duration)||buffer.duration<=0||buffer.duration>MAX_SECONDS||buffer.numberOfChannels>8||buffer.length*buffer.numberOfChannels>MAX_DECODED)throw new Error(en.limit);
     const channels=Array.from({length:buffer.numberOfChannels},(_,ch)=>buffer.getChannelData(ch).slice());
@@ -34,7 +39,7 @@ async function load(file:File){
       if(run!==epoch){finish();return;}const data=event.data;
       if(data.kind==="wave"){visuals.setWave(data.peaks);status.textContent=en.wave;workspace.setStage("features");return;}
       if(data.kind==="progress"){status.textContent=en.features(Math.round(data.progress*100));workspace.setStage("features",undefined,data.progress);return;}
-      if(data.kind==="overview"){visuals.setOverview(data.overview,file.name);techniques.setOverview(data.overview.duration);status.textContent=en.estimating;workspace.setStage("estimating");return;}
+      if(data.kind==="overview"){visuals.setOverview(data.overview,file.name,hash);techniques.setOverview(data.overview.duration);status.textContent=en.estimating;workspace.setStage("estimating");return;}
       if(data.kind==="structure"){structurePanel.setFeatures(data.frames,data.rhythmChannel);return;}
       if(data.kind==="techniques"){techniques.setCandidates(data.events);return;}
       if(data.kind==="error"){status.textContent=en.error(data.message);workspace.setStage("failed");retry.disabled=false;finish();return;}

@@ -1,3 +1,4 @@
+import {validSourceHash} from "./source-identity.mjs";
 import {buildSetPlan} from "./set-plan.mjs";
 import {validateBandProfile} from "./band-profile.mjs";
 
@@ -12,8 +13,9 @@ function identifier(value,prefix){
 function cleanAsset(a,version){
  if(!a||typeof a.name!=="string"||!a.name.length||a.name.length>1024||!a.overview||!Array.isArray(a.overview.frames)||a.overview.frames.length>1201)fail("Invalid project asset");
  const id=identifier(a.id,"asset");
- const bandProfile=version===2&&a.overview.bandProfile!==undefined?validateBandProfile(a.overview.bandProfile,a.overview.duration):null;
- return {id,name:a.name,overview:{duration:a.overview.duration,...(bandProfile?{bandProfile:{version:bandProfile.version,upperHz:bandProfile.upperHz,frames:bandProfile.frames.map(f=>({start:f.start,end:f.end,powers:f.powers?.slice()??null}))}}:{}),frames:a.overview.frames.map(f=>{
+ const bandProfile=version>=2&&a.overview.bandProfile!==undefined?validateBandProfile(a.overview.bandProfile,a.overview.duration):null;
+ if(version===3&&a.sourceHash!==undefined&&!validSourceHash(a.sourceHash))fail("Invalid source SHA-256");
+ return {id,name:a.name,...(version===3&&a.sourceHash!==undefined?{sourceHash:a.sourceHash}:{}),overview:{duration:a.overview.duration,...(bandProfile?{bandProfile:{version:bandProfile.version,upperHz:bandProfile.upperHz,frames:bandProfile.frames.map(f=>({start:f.start,end:f.end,powers:f.powers?.slice()??null}))}}:{}),frames:a.overview.frames.map(f=>{
   if(!f||typeof f!=="object")fail("Invalid source frame");
   return {start:f.start,end:f.end,rmsDbfs:f.rmsDbfs,peak:f.peak,centroidHz:f.centroidHz,bands:Array.isArray(f.bands)?f.bands.slice():f.bands};
  })}};
@@ -23,7 +25,7 @@ function cleanItem(i){
  return {id:identifier(i.id,"occ"),assetId:identifier(i.assetId,"asset"),cueIn:i.cueIn,cueOut:i.cueOut,rate:i.rate,overlap:i.overlap,locked:i.locked};
 }
 function normalize(raw){
- if(!raw||raw.kind!==KIND||!([1,2].includes(raw.schemaVersion))||raw.featureVersion!==(raw.schemaVersion===2?"source-overview-band-power-v2":SOURCE))fail("Unsupported project format or feature version");
+ if(!raw||raw.kind!==KIND||!([1,2,3].includes(raw.schemaVersion))||raw.featureVersion!==(raw.schemaVersion===3?"source-overview-identity-v3":raw.schemaVersion===2?"source-overview-band-power-v2":SOURCE))fail("Unsupported project format or feature version");
  if(!Array.isArray(raw.assets)||raw.assets.length>50||!Array.isArray(raw.occurrences)||raw.occurrences.length>50)fail("Invalid project size");
  const assets=new Map();
  for(const a of raw.assets){const clean=cleanAsset(a,raw.schemaVersion);if(assets.has(clean.id))fail("Duplicate project asset");assets.set(clean.id,clean);}
@@ -36,8 +38,8 @@ function normalize(raw){
 export function encodeSetProject(assets,items){
  const used=[...new Set(items.map(i=>i.assetId))];
  const sourceAssets=used.map(id=>assets.get(id));
- const schemaVersion=sourceAssets.some(a=>a?.overview?.bandProfile!==undefined)?2:1;
- const featureVersion=schemaVersion===2?"source-overview-band-power-v2":SOURCE;
+ const schemaVersion=sourceAssets.some(a=>a?.sourceHash!==undefined)?3:sourceAssets.some(a=>a?.overview?.bandProfile!==undefined)?2:1;
+ const featureVersion=schemaVersion===3?"source-overview-identity-v3":schemaVersion===2?"source-overview-band-power-v2":SOURCE;
  const normalized=normalize({kind:KIND,schemaVersion,featureVersion,assets:sourceAssets,occurrences:items});
  const text=JSON.stringify({kind:KIND,schemaVersion,featureVersion,assets:[...normalized.assets.values()],occurrences:normalized.items});
  if(new TextEncoder().encode(text).length>PROJECT_MAX_BYTES)fail("Project exceeds 16 MiB");

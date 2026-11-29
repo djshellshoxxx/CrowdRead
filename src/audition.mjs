@@ -1,3 +1,4 @@
+import {verifySourceBytes} from "./source-identity.mjs";
 // Bounded two-source offline audition. No audio persisted or network access.
 export const RATE=44100, MAX_WINDOW=30, MAX_FILE=128*1024*1024, MAX_SAMPLES=48e6;
 const finite=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
@@ -47,9 +48,11 @@ export function encodeWav(channels,scale){
  for(let i=0;i<n;i++)for(let c=0;c<2;c++){const sample=channels[c][i]*scale;if(!finite(sample,-1,1))throw new RangeError("Invalid preview sample");v.setInt16(44+i*4+c*2,Math.round(sample*(sample<0?32768:32767)),true);}
  return bytes;
 }
-export async function decodeDeck(file,expectedDuration,remaining=MAX_SAMPLES){
+export async function decodeDeck(file,expectedDuration,remaining=MAX_SAMPLES,expectedHash){
  if(!file||!finite(file.size,1,MAX_FILE))throw new RangeError("Choose a local file under 128 MiB");
- const buffer=await new OfflineAudioContext(2,1,RATE).decodeAudioData(await file.arrayBuffer());
+ const bytes=await file.arrayBuffer();
+ await verifySourceBytes(bytes,expectedHash);
+ const buffer=await new OfflineAudioContext(2,1,RATE).decodeAudioData(bytes);
  if(!finite(buffer.duration,.001,720)||buffer.numberOfChannels<1||buffer.numberOfChannels>2||buffer.length*buffer.numberOfChannels>remaining)throw new RangeError("Decoded audition budget exceeded (48M combined samples; mono/stereo only)");
  if(Math.abs(buffer.duration-expectedDuration)>.1)throw new RangeError("Selected file duration does not match planned source (±0.1 s)");
  return buffer;
