@@ -15,6 +15,21 @@ Status: planned, not implemented. Preserve original seven components; expand whe
 | CR-009 | Print cue sheets, local JSON sharing, booth view | readable export; privacy preview; version compatibility |
 P0 gate: each completed path tested and evidence provenance available. Manual planning can ship before reliable automation.
 
+## Mix Intelligence — priority extension
+Owner prioritizes how good mixes actually sound, frequency-band mixing and sustained treble warnings. [Normative design and research](MIX_INTELLIGENCE.md). CR-002 now includes mandatory WAV/Ogg Vorbis+Opus/MP3/FLAC decoder qualification. CR-010/011/016/022 own transition UI, double-drop, musical compatibility and audition tests; the new IDs below own complementary deliverables, not duplicate UI.
+
+| ID | Priority | Deliverable and acceptance |
+|---|---|---|
+| CR-031 | P0 | Cue-local multiresolution spectral profiles, level-aware band complementarity, simultaneous vs alternating activity; synthetic bands/phase/quiet fixtures |
+| CR-032 | P0 | Actual overlap assessment with beat, downbeat, phrase, local chroma, rhythm and EQ-aware band competition; missing evidence and explanation |
+| CR-033 | P0 | Editable 3/4-band EQ, gain and crossfade policies; local rendered audition, compare estimates to actual audio and check headroom |
+| CR-034 | P0 | Set-level relative presence/treble/harshness timeline and sustained-brightness warnings; reference and duration explicit, no medical threshold |
+| CR-035 | P1 | Directional compatibility matrix and alternate cue/track recommendations, bounded search, intentional mixing styles and verified A/B |
+| CR-036 | P1 | Recorded mix import, spectrum and quality timeline; source attribution only with reliable aligned history |
+| CR-037 | P1 | DnB transition evaluation corpus, blinded preference and comfort study, model ablation, rights/consent and independent holdout |
+
+Implement CR-031 after audio DSP; CR-032 after timeline/beat/structure; CR-033 and CR-034 alongside transition planner. Release incremental manual and technical tools before preference calibration. Prioritize this subsystem alongside the set planner; no arbitrary good/great score until validated against style-specific goals.
+
 ## P1 — differentiated features, practical first
 CR-010 **Transition microscope:** zoom both waveforms with phrase/grid alignment, cue markers, overlap and fade envelopes; warn potential bass masking, vocal collision (only if a qualified detector exists), phase drift, clipping or conflicting structural changes. Audition local rendered previews; pitch-lock limitations explicit.
 CR-011 **Double-drop planner:** explore beat/bar-aligned overlapping drops and alternative cue offsets; compare local low-band energy, rhythm patterns and render checks, never assume two high-energy tracks sound good together.
