@@ -11,8 +11,10 @@
 <link rel="stylesheet" href="./src/visuals.css">
 <link rel="stylesheet" href="./src/techniques.css">
 <link rel="stylesheet" href="./src/structure.css">
+<link rel="stylesheet" href="./src/workspace.css">
 </head>
 <body>
+<a class="skip-link" href="#signal-stage">Skip to signal studio</a>
 <main class="shell">
   <header class="topbar">
     <a class="brand" href="https://djshellshoxxx.github.io/circuitdriftlabs/" aria-label="Circuit Drift Labs home">
@@ -22,11 +24,14 @@
     <nav aria-label="Project navigation"><a href="#set-planner">Set planner</a><a href="./set-quality/">Set Quality Lab</a><a href="https://djshellshoxxx.github.io/circuitdriftlabs/#tools">All tools</a><a href="https://github.com/djshellshoxxx/CrowdRead">Source</a></nav>
   </header>
   <div class="hero"><p class="kicker">CDL / DJ LAB / EXPERIMENTAL</p><h1>Crowd<span>Read.</span></h1><p class="lede">Read the signal. Inspect local audio in multiple visual modes, compare measurable features, and record your own listening observations.</p><p class="tag">PHASE 1 EXPERIMENTAL <span>•</span> LOCAL PROCESSING <span>•</span> NO CROWD PREDICTION</p></div>
+  <div class="workspace-toolbar"><label for="workspace-theme">Theme</label><select id="workspace-theme"><option value="system">System</option><option value="dark">Lab Dark</option><option value="light">Lab Light</option><option value="contrast">High Contrast</option><option value="color-safe">Color-Blind Safe</option></select></div>
+  <div class="workspace" id="workspace">
+  <aside aria-label="Library" id="library-rail"><div class="rail-head"><button id="library-toggle" type="button" aria-controls="library-panel" aria-expanded="true">Library</button><div id="library-size" class="rail-width"><label for="library-width">Width</label><select id="library-width"><option value="compact">Compact</option><option value="standard" selected>Standard</option><option value="wide">Wide</option></select></div></div><div id="library-panel">
   <section aria-labelledby="source"><h2 id="source">01 / Source</h2><label for="file">Choose one local audio file</label>
-    <div class="controls"><input id="file" type="file" accept="audio/*,.wav,.mp3,.flac,.aiff,.m4a"><button id="cancel" type="button" disabled>Clear / cancel</button></div>
+    <div class="controls"><input id="file" type="file" accept="audio/*,.wav,.ogg,.opus,.mp3,.flac,.aiff,.m4a"></div>
     <p class="hint">Browser-supported formats only. Limit: 128 MiB encoded, 12 minutes and 48 million decoded samples across all channels. Decoding uses browser memory before the decoded limit can be checked.</p>
-    <p id="status" role="status" aria-live="polite">No audio loaded.</p></section>
-  <section aria-labelledby="signal">
+    </section></div></aside>
+  <div class="stage" id="signal-stage" tabindex="-1"><section aria-labelledby="signal">
     <h2 id="signal">02 / Interactive signal studio</h2>
     <div class="visual-header"><div><h3 id="visual-title">Feature trajectories</h3><p id="visual-caption" class="hint"></p></div>
       <div class="visual-controls"><label for="visual-mode">Visualization</label><select id="visual-mode"><option value="line">Multi-feature lines</option><option value="area">RMS area</option><option value="bars">Peak bars</option><option value="heatmap">Frequency heatmap</option><option value="waveform">Waveform</option><option value="table">Numeric table</option></select></div>
@@ -35,14 +40,26 @@
     <div class="table-scroll" hidden><table id="frame-table"><caption>Measured audio features per second</caption><thead><tr><th scope="col">Seconds</th><th scope="col">RMS</th><th scope="col">Peak</th><th scope="col">Low</th><th scope="col">Mid</th><th scope="col">High</th><th scope="col">Centroid</th></tr></thead><tbody></tbody></table></div>
     <div id="visual-legend" class="visual-legend" aria-label="Chart legend"></div>
     <div class="scrub"><label for="visual-time">Inspect time</label><input id="visual-time" type="range" min="0" max="0" step="0.05" value="0" disabled><output id="time-readout" for="visual-time">0:00 / 0:00</output></div>
-    <audio id="preview" controls preload="metadata" hidden aria-label="Play local source audio"></audio>
+    
     <div class="measurement-grid" aria-label="Selected-time measurements">
       <article><h3>RMS level</h3><strong id="rms-value">—</strong></article><article><h3>Low-band share</h3><strong id="bass-value">—</strong></article><article><h3>Power centroid</h3><strong id="brightness-value">—</strong></article><article><h3>Peak sample</h3><strong id="peak-value">—</strong></article>
     </div><p id="duration" class="mono">Duration —</p><p class="hint">Whole-file RMS: <span id="track-rms">—</span>. The selected-time measurements are acoustic descriptors, not estimated crowd states.</p>
   </section>
+  </div><aside aria-label="Inspector"><div class="rail-head"><button id="inspector-toggle" type="button" aria-controls="inspector-panel" aria-expanded="true">Inspector</button><div id="inspector-size" class="rail-width"><label for="inspector-width">Width</label><select id="inspector-width"><option value="compact">Compact</option><option value="standard" selected>Standard</option><option value="wide">Wide</option></select></div></div><div id="inspector-panel">
   <section aria-labelledby="measure"><h2 id="measure">03 / Experimental measurements</h2>
     <div class="metrics"><article><h3>Tempo candidates / BPM</h3><p id="tempo">—</p></article><article><h3>Key / Camelot candidates</h3><p id="key">—</p></article></div>
     <p class="hint">Alternatives may reflect half/double-time or relative-key ambiguity. Results are experimental estimates, not calibrated probabilities. Mono downmix and whole-track estimates can miss changes.</p></section>
+  <section aria-labelledby="observations"><h2 id="observations">04 / Listening feedback</h2>
+    <p>Record your subjective activation at the selected playback time. These observations stay separate from measured audio features and do not train or validate a crowd model automatically.</p>
+    <div class="observation-fields"><label for="rating">Perceived activation <input id="rating" type="range" min="0" max="100" value="50" step="1"><output id="rating-value" for="rating">50</output> / 100</label><input id="rating-note" type="text" maxlength="240" placeholder="Optional observation" aria-label="Observation note"><button id="record-rating" class="primary" type="button" disabled>Record at cursor</button></div>
+    <p id="rating-count" role="status">0 subjective observations in this session</p><div class="table-scroll"><table><caption>Latest local observations (up to 20 shown)</caption><thead><tr><th scope="col">Track</th><th scope="col">Time</th><th scope="col">Activation / 100</th><th scope="col">Note</th></tr></thead><tbody id="ratings-list"></tbody></table></div>
+    <div class="controls"><button id="export-ratings" type="button" disabled>Export observations JSON</button><button id="clear-ratings" type="button" disabled>Clear observations</button></div><p class="hint">Session-only data: export before leaving. JSON includes your track filenames, timestamps, ratings and notes, never audio. Review before sharing. Up to 1,000 observations per session.</p>
+  </section>
+  </div></aside></div>
+  <section class="transport-bar" aria-labelledby="transport-title"><h2 id="transport-title">Transport / analysis / storage</h2>
+    <div><h3>Local preview</h3><audio id="preview" controls preload="metadata" hidden aria-label="Play local source audio"></audio><div class="transport-controls"><button id="cancel" type="button" disabled>Clear / cancel</button><button id="retry-analysis" type="button" disabled>Retry analysis</button></div><p id="status" role="status" aria-live="polite" aria-atomic="true">No audio loaded.</p><p id="analysis-file">No track selected</p><p id="analysis-stage">Idle</p><progress id="analysis-progress" aria-label="Current analysis stage progress" max="100" value="0"></progress></div>
+    <div><h3>Local save status</h3><p id="preference-state" role="status">Preferences not yet saved</p><p id="project-state">Audio and observations: session only. Export observations before leaving.</p><p id="storage-state">Checking browser storage…</p><p id="theme-state">Theme: system</p></div>
+  </section>
   <section id="structure-panel" aria-labelledby="structure-title">
     <h2 id="structure-title">Structure / tension laboratory</h2>
     <p>Inspect candidate sections, anticipation, release and musical intensity at one-second resolution. These are independent, experimental estimates, not measured audience behavior.</p>
@@ -72,12 +89,6 @@
     <div class="table-scroll"><table><caption>Exposure by modeled type</caption><thead><tr><th>Technique</th><th>Uses</th><th>Uses/min</th><th>Time share</th><th>Median spacing</th></tr></thead><tbody id="tech-summary"></tbody></table></div><p id="tech-overlap" class="hint"></p>
     <div class="table-scroll"><table><caption>Review events — reclassify, confirm, reject or seek</caption><thead><tr><th>Source seconds</th><th>Technique</th><th>Evidence / status</th><th>Actions</th></tr></thead><tbody id="tech-events"></tbody></table></div>
     <button id="tech-export" type="button" disabled>Export technique review JSON</button><p class="hint">Session-only; export contains annotations, source-relative timestamps and assumptions, no audio or filenames. <a href="https://github.com/djshellshoxxx/CrowdRead/blob/main/docs/research/TECHNIQUE_INTELLIGENCE.md">Evidence and validation plan</a>.</p>
-  </section>
-  <section aria-labelledby="observations"><h2 id="observations">04 / Listening feedback</h2>
-    <p>Record your subjective activation at the selected playback time. These observations stay separate from measured audio features and do not train or validate a crowd model automatically.</p>
-    <div class="observation-fields"><label for="rating">Perceived activation <input id="rating" type="range" min="0" max="100" value="50" step="1"><output id="rating-value" for="rating">50</output> / 100</label><input id="rating-note" type="text" maxlength="240" placeholder="Optional observation" aria-label="Observation note"><button id="record-rating" class="primary" type="button" disabled>Record at cursor</button></div>
-    <p id="rating-count" role="status">0 subjective observations in this session</p><div class="table-scroll"><table><caption>Latest local observations (up to 20 shown)</caption><thead><tr><th scope="col">Track</th><th scope="col">Time</th><th scope="col">Activation / 100</th><th scope="col">Note</th></tr></thead><tbody id="ratings-list"></tbody></table></div>
-    <div class="controls"><button id="export-ratings" type="button" disabled>Export observations JSON</button><button id="clear-ratings" type="button" disabled>Clear observations</button></div><p class="hint">Session-only data: export before leaving. JSON includes your track filenames, timestamps, ratings and notes, never audio. Review before sharing. Up to 1,000 observations per session.</p>
   </section>
   <section aria-labelledby="research"><h2 id="research">05 / Real-world evidence</h2><p>Three independent research datasets inform the design. These are research-baseline results, not app-level accuracy or confidence.</p><div id="research-results" class="research-grid"></div><p id="research-limit" class="hint"></p>
     <div class="research-links"><a href="https://github.com/MTG/musav-dataset">MusAV source (Bogdanov et al., 2022)</a><a href="https://github.com/rubycrocker/FME-24-dataset">FME-24 source (Crocker &amp; Fazekas, 2024)</a><a href="https://cvml.unige.ch/databases/DEAM/">DEAM dataset</a><a href="https://github.com/djshellshoxxx/CrowdRead/tree/main/docs/research">Reproducible research records</a></div>

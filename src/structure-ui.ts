@@ -16,7 +16,7 @@ export function createStructurePanel(){
   const dpr=Math.min(devicePixelRatio||1,2),w=Math.max(120,canvas.clientWidth),h=Math.max(120,canvas.clientHeight);
   canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
   const theme=getComputedStyle(canvas);const color=(name:string,fallback:string)=>theme.getPropertyValue(name).trim()||fallback;
-  const bg=color("--bg","#0E1116"),edge=color("--edge","#2A303A"),muted=color("--muted","#8A929E"),text=color("--text","#E6E8EC"),accent=color("--accent","#E8532A"),teal=color("--teal","#4FB6C4"),warn=color("--warn","#F2C14E");
+  const bg=color("--bg","#0E1116"),edge=color("--edge","#2A303A"),muted=color("--muted","#8A929E"),text=color("--text","#E6E8EC"),accent=color("--accent","#E8532A"),teal=color("--teal","#4FB6C4"),warn=color("--gold",color("--warn","#F2C14E"));
   ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);const l=44,r=14,t=25,b=h-28,pw=w-l-r,ph=b-t,duration=frames.at(-1)?.end??0,x=(s:number)=>l+s/Math.max(duration,1e-9)*pw,y=(v:number)=>b-v*ph;
   ctx.strokeStyle=edge;ctx.fillStyle=muted;ctx.textAlign="right";ctx.font="11px ui-monospace,monospace";
   for(let j=0;j<=4;j++){const v=j/4;ctx.beginPath();ctx.moveTo(l,y(v));ctx.lineTo(w-r,y(v));ctx.stroke();ctx.fillText(v.toFixed(2),l-5,y(v)+3);}
@@ -43,6 +43,7 @@ export function createStructurePanel(){
  resetBtn.addEventListener("click",()=>{manual.clear();excluded.clear();for(const [k,d] of Object.entries(PARAMS))controls[k].value=String(d.value);refresh();});
  save.addEventListener("click",()=>{if(!result)return;const data={schemaVersion:1,rhythmChannel:channel,manualDrops:[...manual],excludedDrops:[...excluded],features:frames,...result};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=make("a");a.href=url;a.download="crowdread-structure.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
  if(typeof ResizeObserver!=="undefined")new ResizeObserver(draw).observe(canvas);else window.addEventListener("resize",draw);
+ window.addEventListener("crowdread:theme",draw);
  draw();
  return {reset(){frames=[];result=null;manual.clear();excluded.clear();time.value="0";time.max="0";time.disabled=true;add.disabled=true;resetBtn.disabled=true;refresh();},setFeatures(value:StructureFrame[],rhythmChannel:number){frames=value;channel=rhythmChannel;manual.clear();excluded.clear();time.max=String(Math.max(0,frames.length-1));time.value="0";time.disabled=false;add.disabled=false;resetBtn.disabled=false;refresh();}};
 }

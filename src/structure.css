@@ -8,6 +8,6 @@
 .structure-settings{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .structure-settings label{display:flex;flex-direction:column;gap:4px;font-size:12px;max-width:100%}
 .structure-settings input{width:112px;max-width:100%}
-.structure-tension{color:#ff9a7b}.structure-intensity{color:var(--teal)}.structure-release{color:var(--warn)}.structure-novelty{color:var(--muted)}
+.structure-tension{color:var(--accent)}.structure-intensity{color:var(--teal)}.structure-release{color:var(--gold,var(--warn))}.structure-novelty{color:var(--muted)}
 #structure-time{width:min(100%,580px);display:block}#structure-readout{display:block;overflow-wrap:anywhere}
 @media(max-width:600px){#structure-panel canvas{height:220px}}

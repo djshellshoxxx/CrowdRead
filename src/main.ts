@@ -1,25 +1,30 @@
 import type { Reply, Request } from "./analysis.worker";
 import { createVisuals } from "./visuals.js";
+import { initWorkspace } from "./workspace";
+import { en } from "./strings";
 import { createTechniques } from "./techniques-ui";
 import { createStructurePanel } from "./structure-ui";
 function element<T extends HTMLElement>(id:string):T {const node=document.getElementById(id);if(!node)throw new Error("Missing UI element: "+id);return node as T;}
 const input=element<HTMLInputElement>("file"),cancel=element<HTMLButtonElement>("cancel"),status=element<HTMLParagraphElement>("status"),duration=element<HTMLParagraphElement>("duration"),tempo=element<HTMLParagraphElement>("tempo"),key=element<HTMLParagraphElement>("key");
+const workspace=initWorkspace(),retry=element<HTMLButtonElement>("retry-analysis");
 const visuals=createVisuals(),techniques=createTechniques(),structurePanel=createStructurePanel(),MAX_BYTES=128*1024*1024,MAX_SECONDS=720,MAX_DECODED=48e6;
-let worker:Worker|undefined,epoch=0,decoding=false;
-function reset(message="No audio loaded."){
+let worker:Worker|undefined,epoch=0,decoding=false,lastFile:File|undefined;
+function reset(message:string=en.noAudio){
   epoch++;worker?.terminate();worker=undefined;visuals.reset();techniques.reset();structurePanel.reset();
-  status.textContent=message;duration.textContent="Duration —";tempo.textContent="—";key.textContent="—";cancel.disabled=true;input.value="";
+  status.textContent=message;duration.textContent=en.duration;tempo.textContent="—";key.textContent="—";cancel.disabled=true;input.value="";retry.disabled=true;lastFile=undefined;workspace.setStage("idle");
 }
-cancel.addEventListener("click",()=>reset(decoding?"Cancelled. Current decoder must finish before another file can load.":"Cleared."));
+cancel.addEventListener("click",()=>{reset(decoding?en.cancelled:en.cleared);workspace.setStage("cancelled");});
+retry.addEventListener("click",()=>{if(lastFile&&!decoding)void load(lastFile);});
 async function load(file:File){
   reset();const run=epoch;
-  if(!file.size||file.size>MAX_BYTES){status.textContent="Choose a non-empty audio file of at most 128 MiB.";return;}
-  cancel.disabled=false;input.disabled=true;decoding=true;status.textContent="Decoding locally: "+file.name;
+  if(!file.size||file.size>MAX_BYTES){status.textContent=en.invalidFile;workspace.setStage("failed",file.name);return;}
+  lastFile=file;workspace.setStage("decoding",file.name);
+  cancel.disabled=false;input.disabled=true;decoding=true;status.textContent=en.decoding(file.name);
   try {
     const offline=new OfflineAudioContext(1,1,22050);
     const buffer=await offline.decodeAudioData(await file.arrayBuffer());
     if(run!==epoch)return;
-    if(!Number.isFinite(buffer.duration)||buffer.duration<=0||buffer.duration>MAX_SECONDS||buffer.numberOfChannels>8||buffer.length*buffer.numberOfChannels>MAX_DECODED)throw new Error("Decoded audio exceeds the duration, channel or sample limit.");
+    if(!Number.isFinite(buffer.duration)||buffer.duration<=0||buffer.duration>MAX_SECONDS||buffer.numberOfChannels>8||buffer.length*buffer.numberOfChannels>MAX_DECODED)throw new Error(en.limit);
     const channels=Array.from({length:buffer.numberOfChannels},(_,ch)=>buffer.getChannelData(ch).slice());
     duration.textContent="Duration "+Math.floor(buffer.duration/60)+":"+String(Math.floor(buffer.duration%60)).padStart(2,"0")+" • "+buffer.sampleRate+" Hz analysis • "+buffer.numberOfChannels+" channels";
     visuals.setMedia(file);
@@ -27,20 +32,20 @@ async function load(file:File){
     const finish=()=>{local.terminate();if(worker===local)worker=undefined;};
     local.onmessage=(event:MessageEvent<Reply>)=>{
       if(run!==epoch){finish();return;}const data=event.data;
-      if(data.kind==="wave"){visuals.setWave(data.peaks);status.textContent="Waveform ready; analysing features…";return;}
-      if(data.kind==="progress"){status.textContent="Analysing features locally: "+Math.round(data.progress*100)+"%";return;}
-      if(data.kind==="overview"){visuals.setOverview(data.overview,file.name);techniques.setOverview(data.overview.duration);status.textContent="Features ready; estimating BPM and key…";return;}
+      if(data.kind==="wave"){visuals.setWave(data.peaks);status.textContent=en.wave;workspace.setStage("features");return;}
+      if(data.kind==="progress"){status.textContent=en.features(Math.round(data.progress*100));workspace.setStage("features",undefined,data.progress);return;}
+      if(data.kind==="overview"){visuals.setOverview(data.overview,file.name);techniques.setOverview(data.overview.duration);status.textContent=en.estimating;workspace.setStage("estimating");return;}
       if(data.kind==="structure"){structurePanel.setFeatures(data.frames,data.rhythmChannel);return;}
       if(data.kind==="techniques"){techniques.setCandidates(data.events);return;}
-      if(data.kind==="error"){status.textContent="Analysis failed: "+data.message;finish();return;}
-      tempo.textContent=data.analysis.tempo.length?data.analysis.tempo.map((p,i)=>(i?"Alternative: ":"Primary: ")+p.bpm.toFixed(1)).join("\n"):"Unknown — insufficient periodicity";
-      key.textContent=data.analysis.key.length?data.analysis.key.map((p,i)=>(i?"Alternative: ":"Primary: ")+p.label+" / "+p.camelot).join("\n"):"Unknown — insufficient tonal evidence";
-      status.textContent="Analysis complete (experimental): "+file.name;finish();
+      if(data.kind==="error"){status.textContent=en.error(data.message);workspace.setStage("failed");retry.disabled=false;finish();return;}
+      tempo.textContent=data.analysis.tempo.length?data.analysis.tempo.map((p,i)=>(i?en.alternative:en.primary)+p.bpm.toFixed(1)).join("\n"):en.unknownTempo;
+      key.textContent=data.analysis.key.length?data.analysis.key.map((p,i)=>(i?en.alternative:en.primary)+p.label+" / "+p.camelot).join("\n"):en.unknownKey;
+      status.textContent=en.complete(file.name);workspace.setStage("complete");lastFile=undefined;retry.disabled=true;finish();
     };
-    local.onerror=()=>{if(run===epoch)status.textContent="Analysis worker failed.";finish();};
-    status.textContent="Analysing locally…";const message:Request={channels,sampleRate:buffer.sampleRate};local.postMessage(message,channels.map(ch=>ch.buffer as ArrayBuffer));
+    local.onerror=()=>{if(run===epoch){status.textContent=en.workerError;workspace.setStage("failed");retry.disabled=false;}finish();};
+    status.textContent=en.analyzing;workspace.setStage("features");const message:Request={channels,sampleRate:buffer.sampleRate};local.postMessage(message,channels.map(ch=>ch.buffer as ArrayBuffer));
   } catch(e) {
-    if(run===epoch){worker?.terminate();worker=undefined;visuals.reset();techniques.reset();structurePanel.reset();duration.textContent="Duration —";status.textContent="Unable to analyse file: "+(e instanceof Error?e.message:"Unsupported audio or browser");}
+    if(run===epoch){worker?.terminate();worker=undefined;visuals.reset();techniques.reset();structurePanel.reset();duration.textContent=en.duration;status.textContent=en.unable(e instanceof Error?e.message:en.unsupported);workspace.setStage("failed");retry.disabled=false;}
   } finally {decoding=false;input.disabled=false;}
 }
 input.addEventListener("change",()=>{const file=input.files?.[0];if(file&&!decoding)void load(file);});
