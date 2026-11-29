@@ -3,7 +3,10 @@ import musav from "../docs/research/MUSAV_BASELINE.json";
 import fme from "../docs/research/FME24_TEMPORAL_BASELINE.json";
 
 const $ = id => document.getElementById(id);
-const COLORS = {rms:"#55e5c5",bass:"#f8bd65",brightness:"#ac98ff",low:"#f8bd65",mid:"#55e5c5",high:"#ac98ff",text:"#b7c5d7",grid:"#273345",background:"#0c1421",cursor:"#ff8266"};
+function chartColors(){
+  const css=getComputedStyle(document.documentElement),color=name=>css.getPropertyValue("--"+name).trim();
+  return {rms:color("aqua"),bass:color("gold"),brightness:color("violet"),low:color("gold"),mid:color("aqua"),high:color("violet"),text:color("text"),grid:color("edge"),background:color("plot"),cursor:color("coral")};
+}
 const formatTime = seconds => Math.floor(Math.max(0,seconds)/60)+":"+String(Math.floor(Math.max(0,seconds)%60)).padStart(2,"0");
 const formatDb = value => value===null ? "Silence" : value.toFixed(1)+" dBFS";
 const formatPercent = value => value===null ? "Unknown" : (100*value).toFixed(1)+"%";
@@ -37,6 +40,8 @@ function evidence(){
 
 export function createVisuals(){
   const canvas=$("wave"),ctx=canvas.getContext("2d"),mode=$("visual-mode"),scrub=$("visual-time"),audio=$("preview"),table=$("frame-table"),tbody=table.querySelector("tbody"),chartPane=$("chart-pane"),reduced=matchMedia("(prefers-reduced-motion: reduce)");
+  let COLORS=chartColors();
+  window.addEventListener("crowdread:theme",()=>{COLORS=chartColors();draw();});
   let analysis=null,legacy=null,mediaUrl=null,trackName="",time=0,raf=0,lastDraw=0;
   const feedback=[];
   let viewGeneration=0,trackToken=0;
@@ -87,7 +92,7 @@ export function createVisuals(){
         for(const f of frames){const v=chartValue(f,key);if(v===null){if(points.length)segments.push(points);points=[];continue;}points.push([x(f.start),y(v)],[x(f.end),y(v)]);}
         if(points.length)segments.push(points);
         ctx.strokeStyle=COLORS[key];ctx.lineWidth=2;ctx.setLineDash(key==="bass"?[7,4]:key==="brightness"?[2,4]:[]);
-        for(const seg of segments){ctx.beginPath();ctx.moveTo(...seg[0]);for(let i=1;i<seg.length;i++)ctx.lineTo(...seg[i]);if(mode.value==="area"){const grad=ctx.createLinearGradient(0,top,0,bottom);grad.addColorStop(0,"#55e5c58c");grad.addColorStop(1,"#55e5c50a");ctx.lineTo(seg.at(-1)[0],bottom);ctx.lineTo(seg[0][0],bottom);ctx.closePath();ctx.fillStyle=grad;ctx.fill();}else ctx.stroke();if(mode.value==="area"){ctx.beginPath();ctx.moveTo(...seg[0]);for(let i=1;i<seg.length;i++)ctx.lineTo(...seg[i]);ctx.stroke();}}
+        for(const seg of segments){ctx.beginPath();ctx.moveTo(...seg[0]);for(let i=1;i<seg.length;i++)ctx.lineTo(...seg[i]);if(mode.value==="area"){const grad=ctx.createLinearGradient(0,top,0,bottom);grad.addColorStop(0,COLORS.rms+"8c");grad.addColorStop(1,COLORS.rms+"0a");ctx.lineTo(seg.at(-1)[0],bottom);ctx.lineTo(seg[0][0],bottom);ctx.closePath();ctx.fillStyle=grad;ctx.fill();}else ctx.stroke();if(mode.value==="area"){ctx.beginPath();ctx.moveTo(...seg[0]);for(let i=1;i<seg.length;i++)ctx.lineTo(...seg[i]);ctx.stroke();}}
       }
       ctx.setLineDash([]);
     }else if(mode.value==="bars"){
@@ -97,7 +102,7 @@ export function createVisuals(){
       for(let i=0;i<count;i++){const xx=l+i*pw/count;ctx.fillRect(xx,y(bins[i]),Math.max(1,pw/count-1),ph*bins[i]);}
     }else if(mode.value==="heatmap"){
       const rows=[COLORS.low,COLORS.mid,COLORS.high];
-      for(const f of frames)for(let i=0;i<3;i++){const xx=x(f.start),ww=Math.max(.5,x(f.end)-xx),yy=top+i*ph/3;ctx.fillStyle=rows[i];ctx.globalAlpha=f.bands?0.06+0.94*f.bands[i]:0.09;ctx.fillRect(xx,yy,ww,ph/3-2);ctx.globalAlpha=1;if(!f.bands){ctx.strokeStyle="#455469";ctx.beginPath();ctx.moveTo(xx,yy+ph/3-2);ctx.lineTo(xx+ww,yy);ctx.stroke();}}
+      for(const f of frames)for(let i=0;i<3;i++){const xx=x(f.start),ww=Math.max(.5,x(f.end)-xx),yy=top+i*ph/3;ctx.fillStyle=rows[i];ctx.globalAlpha=f.bands?0.06+0.94*f.bands[i]:0.09;ctx.fillRect(xx,yy,ww,ph/3-2);ctx.globalAlpha=1;if(!f.bands){ctx.strokeStyle=COLORS.grid;ctx.beginPath();ctx.moveTo(xx,yy+ph/3-2);ctx.lineTo(xx+ww,yy);ctx.stroke();}}
     }else if(mode.value==="waveform"){
       const bins=peakBuckets(analysis.wave,duration,Math.max(1,Math.min(4096,Math.floor(pw))));
       const grad=ctx.createLinearGradient(0,top,0,bottom);grad.addColorStop(0,COLORS.brightness);grad.addColorStop(.5,COLORS.rms);grad.addColorStop(1,COLORS.bass);ctx.strokeStyle=grad;ctx.beginPath();
@@ -112,7 +117,7 @@ export function createVisuals(){
     viewGeneration++;$("visual-title").textContent=data.title;$("visual-caption").textContent=data.caption;
     canvas.setAttribute("aria-label",data.title+" over track time. Use time slider or numeric table for values.");
     const legend=$("visual-legend");legend.replaceChildren();for(const [color,label] of data.legend)legend.append(node("span",label,"legend-"+color));
-    legend.append(node("span","Cursor · selected time","legend-cursor"));if(feedback.some(f=>f.trackToken===trackToken))legend.append(node("span","Dotted purple · observations","legend-brightness"));
+    legend.append(node("span","Cursor · selected time","legend-cursor"));if(feedback.some(f=>f.trackToken===trackToken))legend.append(node("span","Dotted line · observations","legend-brightness"));
     chartPane.hidden=mode.value==="table";table.parentElement.hidden=mode.value!=="table";if(mode.value==="table")tableRows();
     if(!reduced.matches){const generation=viewGeneration;canvas.classList.remove("chart-enter");requestAnimationFrame(()=>{if(generation===viewGeneration)canvas.classList.add("chart-enter");});}
     draw();
@@ -128,7 +133,7 @@ export function createVisuals(){
   if(typeof ResizeObserver!=="undefined")new ResizeObserver(draw).observe(canvas);else window.addEventListener("resize",draw);
   const rating=$("rating"),note=$("rating-note"),record=$("record-rating"),exportButton=$("export-ratings"),clear=$("clear-ratings");
   rating.addEventListener("input",()=>{$("rating-value").textContent=rating.value;});
-  function showFeedback(){const body=$("ratings-list");body.replaceChildren();for(const f of feedback.slice(-20).reverse())body.append(makeRow([f.trackName,formatTime(f.timeSec),f.activation,f.note||"—"]));$("rating-count").textContent=feedback.length+" subjective observations in this session";exportButton.disabled=!feedback.length;clear.disabled=!feedback.length;changeMode();}
+  function showFeedback(){const body=$("ratings-list");body.replaceChildren();for(const f of feedback.slice(-20).reverse())body.append(makeRow([f.trackName,formatTime(f.timeSec),f.activation,f.note||"—"]));$("rating-count").textContent=feedback.length+" subjective observations in this session";exportButton.disabled=!feedback.length;clear.disabled=!feedback.length;window.dispatchEvent(new CustomEvent("crowdread:observations",{detail:feedback.length}));changeMode();}
   record.addEventListener("click",()=>{if(!analysis||feedback.length>=1000)return;feedback.push({trackToken,trackName,timeSec:time,activation:Number(rating.value),note:note.value.slice(0,240),kind:"subjective-self-report"});note.value="";showFeedback();});
   clear.addEventListener("click",()=>{if(!feedback.length)return;if(confirm("Clear all local session observations?")){feedback.length=0;showFeedback();}});
   exportButton.addEventListener("click",()=>{if(!feedback.length)return;const blob=new Blob([JSON.stringify({schemaVersion:1,kind:"subjective-listening-observations",analysisVersion:"pcm-overview-v1",observations:feedback.map(({trackToken,...f})=>f)},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob),a=node("a");a.href=url;a.download="crowdread-observations.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
