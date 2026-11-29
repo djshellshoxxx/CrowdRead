@@ -1,0 +1,10 @@
+import test from 'node:test';
+import { analyzePCM, makeTimeline, frameAt, chartValue, peakBuckets } from './metrics.mjs';
+test("silence returns zero peak, unknown level and spectrum", () => {const a=analyzePCM([new Float32Array(8000)],8000); if(a.rmsDbfs!==null||a.frames[0].bands!==null||a.peak!==0)throw Error("silence");});
+test("opposite-phase channels retain power", ()=>{const x=Float32Array.from({length:8000},(_,i)=>0.5*Math.sin(2*Math.PI*100*i/8000));const a=analyzePCM([x,Float32Array.from(x,y=>-y)],8000);if(Math.abs(a.rmsDbfs+9.0309)>0.01||a.frames[0].bands[0]<0.95)throw Error("stereo");});
+test("midrange tone is correctly classified", ()=>{const a=analyzePCM([Float32Array.from({length:8000},(_,i)=>Math.sin(2*Math.PI*1000*i/8000))],8000);if(a.frames[0].bands[1]<0.99||Math.abs(a.frames[0].centroidHz-1000)>3)throw Error("FFT");});
+test("partial seconds preserve time and RMS", ()=>{const a=analyzePCM([new Float32Array(10000).fill(0.25)],8000);if(a.frames.length!==2||a.frames[1].end!==1.25||Math.abs(a.rmsDbfs+12.0412)>0.01)throw Error("partial");});
+test("invalid data is rejected", ()=>{let caught=0;for(const x of [[],[new Float32Array(0)],[Float32Array.of(NaN)],[new Float32Array(4),new Float32Array(2)]]){try{analyzePCM(x,8000)}catch{caught++}}if(caught!==4)throw Error("invalid");});
+test("set timeline preserves fractional track boundaries", ()=>{const a=analyzePCM([new Float32Array(10000)],8000);const t=makeTimeline([{id:"a",name:"A",analysis:a},{id:"b",name:"B",analysis:a}]);if(t.duration!==2.5||t.spans[1].start!==1.25||frameAt(t.frames,1.25).trackId!=="b"||frameAt(t.frames,2.5).trackId!=="b")throw Error("timeline");});
+test("empty and silence visuals do not fabricate spectrum", ()=>{if(frameAt([],0)!==null||chartValue({rmsDbfs:null},"rms")!==0||chartValue({bands:null},"bass")!==null)throw Error("missing");});
+test("peak aggregation preserves narrow transient", ()=>{const b=peakBuckets([{start:0.1,end:0.11,min:-0.9,max:0.8},{start:0.11,end:0.2,min:-0.1,max:0.1}],1,10);if(b[1].min!==-0.9||b[1].max!==0.8||b[0]!==null)throw Error("peak");});
