@@ -40,3 +40,7 @@ M0 specs + sourced evidence + benchmark plan. M1 static local audio library/work
 
 ## 8. Mix Intelligence (owner extension)
 [Mix Intelligence](MIX_INTELLIGENCE.md) is a normative companion specification. Add cue-window and actual overlap analysis, local tonal/rhythm compatibility, fine-band and coarse spectral competition, frequency complementarity, gain/EQ-aware rendering, candidate band handoffs and relative sustained brightness/harshness timelines. Assess imported recorded mixes as observed signals; attribution unknown without history. Compare unprocessed, proposed and rendered transitions; expose component measures, missing evidence, intent and uncertainty. Support mandatory WAV/Ogg/MP3/FLAC end-to-end. No universal ideal spectrum, objective artistic quality, or medical/hearing-safety prediction. Qualify the model against blinded level-matched listener preference and technical fixtures separately.
+
+## Expanded DJ capability specification
+
+[DJ_FEATURES.md](DJ_FEATURES.md) defines 26 detailed DJ capability groups with dependencies and measurable acceptance criteria. Core CR-A–G and MIX_INTELLIGENCE.md are authoritative; DJ identifiers refine existing shared work and add later feature packs rather than duplicate implementations. Follow ROADMAP.md for core-first sequencing.
