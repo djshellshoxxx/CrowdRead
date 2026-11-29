@@ -4,10 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; connect-src 'none'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; connect-src 'none'; img-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'">
 <meta name="description" content="Local-first DJ audio analysis workbench by Circuit Drift Labs.">
 <title>CrowdRead | Circuit Drift Labs</title>
 <link rel="stylesheet" href="./src/style.css">
+<link rel="stylesheet" href="./src/visuals.css">
 </head>
 <body>
 <main class="shell">
@@ -18,16 +19,38 @@
     </a>
     <nav aria-label="Project navigation"><a href="https://djshellshoxxx.github.io/circuitdriftlabs/#tools">All tools</a><a href="https://github.com/djshellshoxxx/CrowdRead">Source</a></nav>
   </header>
-  <div class="hero"><p class="kicker">CDL / DJ LAB / EXPERIMENTAL</p><h1>Crowd<span>Read.</span></h1><p class="lede">Read the signal. Inspect a track's waveform, tempo and harmonic candidates before building a set.</p><p class="tag">PHASE 0 <span>•</span> LOCAL PROCESSING <span>•</span> NO CROWD PREDICTION</p></div>
+  <div class="hero"><p class="kicker">CDL / DJ LAB / EXPERIMENTAL</p><h1>Crowd<span>Read.</span></h1><p class="lede">Read the signal. Inspect local audio in multiple visual modes, compare measurable features, and record your own listening observations.</p><p class="tag">PHASE 0 <span>•</span> LOCAL PROCESSING <span>•</span> NO CROWD PREDICTION</p></div>
   <section aria-labelledby="source"><h2 id="source">01 / Source</h2><label for="file">Choose one local audio file</label>
     <div class="controls"><input id="file" type="file" accept="audio/*,.wav,.mp3,.flac,.aiff,.m4a"><button id="cancel" type="button" disabled>Clear / cancel</button></div>
-    <p class="hint">Browser-supported formats only. Limit: 128 MiB and 12 minutes after decoding.</p>
+    <p class="hint">Browser-supported formats only. Limit: 128 MiB encoded, 12 minutes and 48 million decoded samples across all channels. Decoding uses browser memory before the decoded limit can be checked.</p>
     <p id="status" role="status" aria-live="polite">No audio loaded.</p></section>
-  <section aria-labelledby="signal"><h2 id="signal">02 / Signal monitor</h2><canvas id="wave" role="img" aria-label="Mono waveform amplitude over source time"></canvas><p id="duration" class="mono">Duration —</p></section>
+  <section aria-labelledby="signal">
+    <h2 id="signal">02 / Interactive signal studio</h2>
+    <div class="visual-header"><div><h3 id="visual-title">Feature trajectories</h3><p id="visual-caption" class="hint"></p></div>
+      <div class="visual-controls"><label for="visual-mode">Visualization</label><select id="visual-mode"><option value="line">Multi-feature lines</option><option value="area">RMS area</option><option value="bars">Peak bars</option><option value="heatmap">Frequency heatmap</option><option value="waveform">Waveform</option><option value="table">Numeric table</option></select></div>
+    </div>
+    <div id="chart-pane"><canvas id="wave" role="img" aria-label="Audio feature chart"></canvas></div>
+    <div class="table-scroll" hidden><table id="frame-table"><caption>Measured audio features per second</caption><thead><tr><th scope="col">Seconds</th><th scope="col">RMS</th><th scope="col">Peak</th><th scope="col">Low</th><th scope="col">Mid</th><th scope="col">High</th><th scope="col">Centroid</th></tr></thead><tbody></tbody></table></div>
+    <div id="visual-legend" class="visual-legend" aria-label="Chart legend"></div>
+    <div class="scrub"><label for="visual-time">Inspect time</label><input id="visual-time" type="range" min="0" max="0" step="0.05" value="0" disabled><output id="time-readout" for="visual-time">0:00 / 0:00</output></div>
+    <audio id="preview" controls preload="metadata" hidden aria-label="Play local source audio"></audio>
+    <div class="measurement-grid" aria-label="Selected-time measurements">
+      <article><h3>RMS level</h3><strong id="rms-value">—</strong></article><article><h3>Low-band share</h3><strong id="bass-value">—</strong></article><article><h3>Power centroid</h3><strong id="brightness-value">—</strong></article><article><h3>Peak sample</h3><strong id="peak-value">—</strong></article>
+    </div><p id="duration" class="mono">Duration —</p><p class="hint">Whole-file RMS: <span id="track-rms">—</span>. The selected-time measurements are acoustic descriptors, not estimated crowd states.</p>
+  </section>
   <section aria-labelledby="measure"><h2 id="measure">03 / Experimental measurements</h2>
     <div class="metrics"><article><h3>Tempo candidates / BPM</h3><p id="tempo">—</p></article><article><h3>Key / Camelot candidates</h3><p id="key">—</p></article></div>
     <p class="hint">Alternatives may reflect half/double-time or relative-key ambiguity. Results are experimental estimates, not calibrated probabilities. Mono downmix and whole-track estimates can miss changes.</p></section>
-  <footer><p>No uploads, accounts, analytics or external runtime assets. Audio is held in memory for processing.</p><div><a href="https://djshellshoxxx.github.io/circuitdriftlabs/">Circuit Drift Labs home</a><span class="mono">v0.0.1 / PHASE 0</span></div></footer>
+  <section aria-labelledby="observations"><h2 id="observations">04 / Listening feedback</h2>
+    <p>Record your subjective activation at the selected playback time. These observations stay separate from measured audio features and do not train or validate a crowd model automatically.</p>
+    <div class="observation-fields"><label for="rating">Perceived activation <input id="rating" type="range" min="0" max="100" value="50" step="1"><output id="rating-value" for="rating">50</output> / 100</label><input id="rating-note" type="text" maxlength="240" placeholder="Optional observation" aria-label="Observation note"><button id="record-rating" class="primary" type="button" disabled>Record at cursor</button></div>
+    <p id="rating-count" role="status">0 subjective observations in this session</p><div class="table-scroll"><table><caption>Latest local observations (up to 20 shown)</caption><thead><tr><th scope="col">Track</th><th scope="col">Time</th><th scope="col">Activation / 100</th><th scope="col">Note</th></tr></thead><tbody id="ratings-list"></tbody></table></div>
+    <div class="controls"><button id="export-ratings" type="button" disabled>Export observations JSON</button><button id="clear-ratings" type="button" disabled>Clear observations</button></div><p class="hint">Session-only data: export before leaving. JSON includes your track filenames, timestamps, ratings and notes, never audio. Review before sharing. Up to 1,000 observations per session.</p>
+  </section>
+  <section aria-labelledby="research"><h2 id="research">05 / Real-world evidence</h2><p>Two independent research datasets inform the design. These are research-baseline results, not app-level accuracy or confidence.</p><div id="research-results" class="research-grid"></div><p id="research-limit" class="hint"></p>
+    <div class="research-links"><a href="https://github.com/MTG/musav-dataset">MusAV source (Bogdanov et al., 2022)</a><a href="https://github.com/rubycrocker/FME-24-dataset">FME-24 source (Crocker &amp; Fazekas, 2024)</a><a href="https://github.com/djshellshoxxx/CrowdRead/tree/main/docs/research">Reproducible research records</a></div>
+  </section>
+  <footer><p>No uploads, accounts, analytics or external runtime assets. Audio is held in memory for processing. The preview uses only a local object URL.</p><div><a href="https://djshellshoxxx.github.io/circuitdriftlabs/">Circuit Drift Labs home</a><span class="mono">v0.0.1 / PHASE 0</span></div></footer>
 </main>
 <script type="module" src="./src/main.ts"></script>
 </body>

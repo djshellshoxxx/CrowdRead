@@ -1,13 +1,21 @@
 import { analyze, waveform } from "./dsp.js";
 import type { Analysis } from "./dsp.js";
-export type Request = { pcm: Float32Array; sampleRate: number };
-export type Reply = {kind:"wave";peaks:Float32Array} | {kind:"result";analysis:Analysis} | {kind:"error";message:string};
+import { analyzePCM } from "../visual-lab/metrics.mjs";
+import type { Overview } from "../visual-lab/metrics.mjs";
+export type Request = { channels: Float32Array[]; sampleRate: number };
+export type Reply = {kind:"wave";peaks:Float32Array} | {kind:"overview";overview:Overview} | {kind:"progress";progress:number} | {kind:"result";analysis:Analysis} | {kind:"error";message:string};
 const scope=self as unknown as {onmessage:((e:MessageEvent<Request>)=>void)|null;postMessage(m:Reply,t?:Transferable[]):void};
 scope.onmessage=({data})=>{
   try {
-    const peaks=waveform(data.pcm);
+    const channels=data.channels;
+    if(!Array.isArray(channels)||channels.length<1||channels.length>8||channels[0].length*channels.length>48e6)throw new Error("Decoded sample limit exceeded");
+    const pcm=new Float32Array(channels[0].length);
+    for(const ch of channels){for(let i=0;i<pcm.length;i++)pcm[i]+=ch[i]/channels.length;}
+    const peaks=waveform(pcm);
     scope.postMessage({kind:"wave",peaks},[peaks.buffer as ArrayBuffer]);
-    scope.postMessage({kind:"result",analysis:analyze(data.pcm,data.sampleRate)});
+    const overview=analyzePCM(channels,data.sampleRate,progress=>scope.postMessage({kind:"progress",progress}));
+    scope.postMessage({kind:"overview",overview});
+    scope.postMessage({kind:"result",analysis:analyze(pcm,data.sampleRate)});
   } catch(e) {
     scope.postMessage({kind:"error",message:e instanceof Error?e.message:"Analysis failed"});
   }
