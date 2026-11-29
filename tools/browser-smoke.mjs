@@ -126,6 +126,9 @@ try{
   assert.equal(await page.locator("#plan-duration").innerText(),"0:08");
   assert.match(await page.locator("#plan-transitions").innerText(),/100\.0% known overlap/);
   assert.equal(await page.locator("#plan-transitions tbody tr").count(),3);
+  await page.locator("#brightness-ref").selectOption({index:1});
+  assert.match(await page.locator("#brightness-status").innerText(),/Known .*8.00 s/);
+  assert.equal(await page.locator("#brightness-results tbody tr").count(),4);
   assert.ok(await page.locator("#plan-transitions button").count()>0);
   await page.locator("#plan-transitions button").first().click();
   assert.equal(await page.locator("#plan-active article").count(),2);
