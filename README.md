@@ -4,7 +4,7 @@
 
 CrowdRead helps DJs explore how track structure, tension and release, transitions, pacing and recovery might shape the experience of a set. Drum & bass is the initial validation domain; other genres require separate evidence and evaluation.
 
-> Development status: foundation and research. CrowdRead is not yet a validated predictor of real-world audience behavior.
+> Development status: Phase 0 audio workbench and research. CrowdRead is not yet a validated predictor of real-world audience behavior.
 
 ## Planned experience
 
@@ -37,7 +37,9 @@ CrowdRead helps DJs explore how track structure, tension and release, transition
 
 ## Development
 
-The project begins with research and specification. A static browser prototype and reproducible synthetic fixtures are the first engineering milestones. No working analysis engine or live deployment is claimed yet.
+Phase 0 includes a single-file waveform and experimental BPM/key reference backend. Run `npm install`, `npm test`, `npm run build`, and `npm run preview` (Node >=22.12). See [Phase 0 implementation notes](docs/PHASE-0.md) and [validation collection templates](docs/VALIDATION-PHASE-0.md). Build/browser and dataset qualification are pending; Phase 1 requires explicit owner approval. No live deployment is claimed yet.
+
+Part of [Circuit Drift Labs](https://djshellshoxxx.github.io/circuitdriftlabs/).
 
 Planned Pages address (once configured): https://djshellshoxxx.github.io/CrowdRead/
 

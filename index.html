@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; connect-src 'none'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Local-first DJ audio analysis workbench by Circuit Drift Labs.">
+<title>CrowdRead | Circuit Drift Labs</title>
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<main class="shell">
+  <header class="topbar">
+    <a class="brand" href="https://djshellshoxxx.github.io/circuitdriftlabs/" aria-label="Circuit Drift Labs home">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M4 4h26v26H4z M2 17h7l4-9 6 18 5-9h8" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      <span>CIRCUIT DRIFT LABS<span class="subbrand">AUDIO WORKBENCH</span></span>
+    </a>
+    <nav aria-label="Project navigation"><a href="https://djshellshoxxx.github.io/circuitdriftlabs/#tools">All tools</a><a href="https://github.com/djshellshoxxx/CrowdRead">Source</a></nav>
+  </header>
+  <div class="hero"><p class="kicker">CDL / DJ LAB / EXPERIMENTAL</p><h1>Crowd<span>Read.</span></h1><p class="lede">Read the signal. Inspect a track's waveform, tempo and harmonic candidates before building a set.</p><p class="tag">PHASE 0 <span>•</span> LOCAL PROCESSING <span>•</span> NO CROWD PREDICTION</p></div>
+  <section aria-labelledby="source"><h2 id="source">01 / Source</h2><label for="file">Choose one local audio file</label>
+    <div class="controls"><input id="file" type="file" accept="audio/*,.wav,.mp3,.flac,.aiff,.m4a"><button id="cancel" type="button" disabled>Clear / cancel</button></div>
+    <p class="hint">Browser-supported formats only. Limit: 128 MiB and 12 minutes after decoding.</p>
+    <p id="status" role="status" aria-live="polite">No audio loaded.</p></section>
+  <section aria-labelledby="signal"><h2 id="signal">02 / Signal monitor</h2><canvas id="wave" role="img" aria-label="Mono waveform amplitude over source time"></canvas><p id="duration" class="mono">Duration —</p></section>
+  <section aria-labelledby="measure"><h2 id="measure">03 / Experimental measurements</h2>
+    <div class="metrics"><article><h3>Tempo candidates / BPM</h3><p id="tempo">—</p></article><article><h3>Key / Camelot candidates</h3><p id="key">—</p></article></div>
+    <p class="hint">Alternatives may reflect half/double-time or relative-key ambiguity. Results are experimental estimates, not calibrated probabilities. Mono downmix and whole-track estimates can miss changes.</p></section>
+  <footer><p>No uploads, accounts, analytics or external runtime assets. Audio is held in memory for processing.</p><div><a href="https://djshellshoxxx.github.io/circuitdriftlabs/">Circuit Drift Labs home</a><span class="mono">v0.0.1 / PHASE 0</span></div></footer>
+</main>
+<script type="module" src="./src/main.ts"></script>
+</body>
+</html>
