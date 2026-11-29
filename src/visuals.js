@@ -1,6 +1,8 @@
 import { chartValue, frameAt, peakBuckets } from "../visual-lab/metrics.mjs";
 import musav from "../docs/research/MUSAV_BASELINE.json";
 import fme from "../docs/research/FME24_TEMPORAL_BASELINE.json";
+import deam from "../docs/research/DEAM_STATIC_AUDIT.json";
+import { createSetPlanner } from "./set-planner.js";
 
 const $ = id => document.getElementById(id);
 const COLORS = {rms:"#55e5c5",bass:"#f8bd65",brightness:"#ac98ff",low:"#f8bd65",mid:"#55e5c5",high:"#ac98ff",text:"#b7c5d7",grid:"#273345",background:"#0c1421",cursor:"#ff8266"};
@@ -32,7 +34,8 @@ function evidence(){
     const card=node("article",undefined,"research-card");card.append(node("h3",title),node("strong",(result.accuracy*100).toFixed(1)+"%","research-number"),node("p",result.correct+" / "+(result.correct+result.incorrect)+" correct · "+subtitle,"hint"));panel.append(card);
   }
   const temporal=node("article",undefined,"research-card");temporal.append(node("h3","Time-varying ratings"),node("strong",(100*fme.arousal.fractionOverPoint2).toFixed(1)+"%","research-number"),node("p",fme.arousal.n+" adjacent FME-24 annotation changes · arousal moved >0.2 on −1 to +1 scale","hint"));panel.append(temporal);
-  $("research-limit").textContent="Loudness-only baseline, not CrowdRead accuracy. MusAV contained "+musav.dnbTaggedTracks+" DnB-tagged track under our explicit genre filter and no two-track DnB comparison. FME-24 uses film excerpts and change-selected annotations; neither dataset calibrates actual dance-floor response.";
+  const variation=node("article",undefined,"research-card");variation.append(node("h3","Listener variation"),node("strong",deam.all.arousal.meanAnnotatorSD.toFixed(2)+" / 9","research-number"),node("p",deam.all.songs+" DEAM songs · mean within-song arousal rating SD (scale 1–9); public mirror, official archive not cross-checked.","hint"));panel.append(variation);
+  $("research-limit").textContent="Research baselines, not CrowdRead accuracy. MusAV contained "+musav.dnbTaggedTracks+" DnB-tagged track under our explicit genre filter and no two-track DnB comparison. FME-24 uses film excerpts and change-selected annotations. DEAM listener-rated arousal-to-valence regression performed worse than a constant baseline in the separate 58-song cohort. None calibrates actual dance-floor response.";
 }
 
 export function createVisuals(){
@@ -133,11 +136,12 @@ export function createVisuals(){
   clear.addEventListener("click",()=>{if(!feedback.length)return;if(confirm("Clear all local session observations?")){feedback.length=0;showFeedback();}});
   exportButton.addEventListener("click",()=>{if(!feedback.length)return;const blob=new Blob([JSON.stringify({schemaVersion:1,kind:"subjective-listening-observations",analysisVersion:"pcm-overview-v1",observations:feedback.map(({trackToken,...f})=>f)},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob),a=node("a");a.href=url;a.download="crowdread-observations.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
   function clearMedia(){stopAnimation();audio.pause();audio.removeAttribute("src");audio.load();audio.hidden=true;if(mediaUrl)URL.revokeObjectURL(mediaUrl);mediaUrl=null;}
+  const planner=createSetPlanner();
   evidence();changeMode();readout();
   return {
-    reset(){analysis=null;legacy=null;time=0;trackName="";trackToken++;scrub.disabled=true;scrub.max="0";record.disabled=true;clearMedia();tbody.replaceChildren();readout();changeMode();},
+    reset(){planner.clearCurrent();analysis=null;legacy=null;time=0;trackName="";trackToken++;scrub.disabled=true;scrub.max="0";record.disabled=true;clearMedia();tbody.replaceChildren();readout();changeMode();},
     setWave(peaks){legacy=peaks;draw();},
-    setOverview(overview,name){analysis=overview;trackName=name;scrub.max=String(overview.duration);scrub.disabled=false;record.disabled=false;readout();changeMode();},
+    setOverview(overview,name){planner.setCurrent(overview,name);analysis=overview;trackName=name;scrub.max=String(overview.duration);scrub.disabled=false;record.disabled=false;readout();changeMode();},
     setMedia(file){clearMedia();mediaUrl=URL.createObjectURL(file);audio.src=mediaUrl;audio.hidden=false;}
   };
 }

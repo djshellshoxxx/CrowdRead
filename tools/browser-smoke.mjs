@@ -34,7 +34,7 @@ try{
   page.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
   page.on("request",r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(origin+"/"))external.push(r.url())});
   await page.goto(origin+prefix);
-  await page.waitForFunction(()=>document.querySelectorAll("#research-results article").length===4);
+  await page.waitForFunction(()=>document.querySelectorAll("#research-results article").length===5);
   assert.match(await page.locator("#research-results").innerText(),/70\.2%/);
   assert.match(await page.locator("#research-limit").innerText(),/no two-track DnB comparison/);
   assert.equal(await page.locator("#visual-mode option").count(),6);
@@ -53,6 +53,33 @@ try{
     if(mode==="table"){assert.equal(await page.locator("#frame-table tbody tr").count(),8);assert.ok(await page.locator("#frame-table").isVisible());}
     else {assert.ok(await page.locator("#wave").isVisible());const pixels=await page.locator("#wave").evaluate(c=>{const a=c.getContext("2d").getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<a.length;i+=4)if(a[i+1]>150||a[i]>150)n++;return n});assert.ok(pixels>100,"Expected drawn data in "+mode);}
   }
+  // Full set uses the exact locally decoded source frames. Repeat one track, then add another import.
+  await page.locator("#plan-add").click();
+  await page.locator("#plan-add").click();
+  assert.equal(await page.locator("#plan-count").innerText(),"2");
+  assert.equal(await page.locator("#plan-duration").innerText(),"0:16");
+  async function editPlan(label,value){const el=page.getByLabel(label,{exact:true});await el.fill(String(value));await el.press("Tab");}
+  await editPlan("Track 1 Cue out (s)",6);
+  await editPlan("Track 2 Incoming overlap (s)",2);
+  await editPlan("Track 2 Playback rate",2);
+  assert.equal(await page.locator("#plan-duration").innerText(),"0:08");
+  await page.locator("#plan-time").evaluate(el=>{el.value="5";el.dispatchEvent(new Event("input",{bubbles:true}));});
+  assert.equal(await page.locator("#plan-active article").count(),2);
+  assert.match(await page.locator("#plan-active").innerText(),/source 5 s/);
+  for(const view of ["timeline","level","heatmap","table"]){
+    await page.locator("#plan-mode").selectOption(view);
+    if(view==="table"){assert.equal(await page.locator("#plan-table tbody tr").count(),2);assert.ok(await page.locator("#plan-table").isVisible());}
+    else {assert.ok(await page.locator("#plan-chart").isVisible());const bright=await page.locator("#plan-chart").evaluate(c=>{let a=c.getContext("2d").getImageData(0,0,c.width,c.height).data,n=0;for(let i=0;i<a.length;i+=4)if(a[i]>150||a[i+1]>150)n++;return n;});assert.ok(bright>100);}
+  }
+  await page.getByLabel("Lock track 2",{exact:true}).check();
+  assert.ok(await page.getByLabel("Remove track 1",{exact:true}).isDisabled());
+  await page.getByLabel("Lock track 2",{exact:true}).uncheck();
+  const planDownload=page.waitForEvent("download");await page.locator("#plan-export").click();
+  const planReport=JSON.parse(await readFile(await (await planDownload).path(),"utf8"));
+  assert.equal(planReport.occurrences.length,2);assert.equal(planReport.durationSec,8);assert.equal(planReport.timelineKind,"planned-source-only");assert.ok(!("frames" in planReport.occurrences[0]));
+  await page.locator("#plan-mode").selectOption("heatmap");
+  await page.locator("#plan-play").click();await page.waitForFunction(()=>Number(document.querySelector("#plan-time").value)>5.1);
+  await page.locator("#plan-play").click();
   await page.locator("#visual-mode").selectOption("heatmap");
   await mkdir("qa-artifacts",{recursive:true});await page.screenshot({path:"qa-artifacts/desktop-heatmap.png",fullPage:true,animations:"disabled"});
   await page.locator("#rating-note").fill("Reference listening observation");
@@ -63,7 +90,7 @@ try{
   await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:"reduce"});await page.locator("#visual-mode").selectOption("waveform");assert.equal(await page.locator("#wave").evaluate(e=>getComputedStyle(e).animationName),"none");
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"Mobile layout must not overflow horizontally");
   await page.screenshot({path:"qa-artifacts/mobile-waveform.png",fullPage:true,animations:"disabled"});
-  await page.locator("#cancel").click();assert.equal(await page.locator("#rms-value").innerText(),"—");assert.ok(await page.locator("#preview").isHidden());assert.ok(await page.locator("#visual-time").isDisabled());
+  await page.locator("#cancel").click();assert.equal(await page.locator("#rms-value").innerText(),"—");assert.ok(await page.locator("#preview").isHidden());assert.ok(await page.locator("#visual-time").isDisabled());assert.equal(await page.locator("#plan-count").innerText(),"2");assert.ok(await page.locator("#plan-add").isDisabled());
   await page.locator("#file").setInputFiles({name:"bad.wav",mimeType:"audio/wav",buffer:Buffer.from("not a wave")});await page.waitForFunction(()=>document.querySelector("#status").textContent.startsWith("Unable to analyse file"));
   assert.equal(external.length,0,"No external network requests: "+external.join(", "));
   assert.deepEqual(errors,[],"No browser runtime or CSP errors");
