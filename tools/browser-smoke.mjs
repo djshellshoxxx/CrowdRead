@@ -151,6 +151,7 @@ try{
   await page.locator("#audition-a").setInputFiles(fixture());
   await page.locator("#audition-b").setInputFiles(fixture());
   await page.locator("#audition-curve").selectOption("equal-power");
+  await page.locator("#audition-deck-0-low").fill("-12");await page.locator("#audition-deck-0-low").press("Tab");
   await page.locator("#audition-render").click();
   await page.waitForFunction(()=>!document.querySelector("#audition-results").hidden);
   assert.match(await page.locator("#audition-metrics").innerText(),/samples above full scale/);
@@ -169,7 +170,7 @@ try{
   const projectText=await readFile(projectPath,"utf8"),project=JSON.parse(projectText);
   assert.equal(project.kind,"crowdread-set-project");assert.equal(project.assets.length,1);
   assert.equal(project.occurrences.length,2);assert.ok(project.assets[0].overview.frames.length>0);
-  assert.equal(project.schemaVersion,3);assert.match(project.assets[0].sourceHash,/^[0-9a-f]{64}$/);assert.equal(project.assets[0].overview.bandProfile.version,"hann-band-power-v1");
+  assert.equal(project.schemaVersion,4);assert.equal(project.treatments.length,1);assert.equal(project.treatments[0].treatment.curve,"equal-power");assert.equal(project.treatments[0].treatment.decks[0].low,-12);assert.match(project.assets[0].sourceHash,/^[0-9a-f]{64}$/);assert.equal(project.assets[0].overview.bandProfile.version,"hann-band-power-v1");
   assert.match(await page.locator("#plan-transitions").innerText(),/Quarter-second Hann-window band power/);
   await page.locator("#plan-open").setInputFiles({name:"broken.json",mimeType:"application/json",buffer:Buffer.from("{}")});
   await page.waitForFunction(()=>document.querySelector("#plan-status").textContent.startsWith("Project not restored"));
@@ -177,6 +178,8 @@ try{
   page.once("dialog",d=>d.accept());await page.locator("#plan-clear").click();
   assert.equal(await page.locator("#plan-count").innerText(),"0");
   await page.locator("#plan-open").setInputFiles({name:"saved.json",mimeType:"application/json",buffer:Buffer.from(projectText)});
+  await page.waitForFunction(()=>document.querySelector("#plan-status").textContent.includes("Project restored"));
+  assert.equal(await page.locator("#audition-curve").inputValue(),"equal-power");assert.equal(await page.locator("#audition-deck-0-low").inputValue(),"-12");
   await page.waitForFunction(()=>document.querySelector("#plan-status").textContent.startsWith("Project restored"));
   assert.equal(await page.locator("#plan-count").innerText(),"2");assert.equal(await page.locator("#plan-duration").innerText(),"0:08");
   assert.match(await page.locator("#plan-rows").innerText(),/Imported measurements · unverified/);
