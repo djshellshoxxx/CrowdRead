@@ -52,3 +52,6 @@ Can musical structure and acoustic descriptors support accurate event analysis? 
 3. Benchmark feature backend alternatives and drop baselines on identical references. Compare naive RMS threshold, multi-band change detector, multiscale novelty, beat-synchronous grammar and small supervised model only with enough independent data.
 4. Derive transition evaluation using cue accuracy, bar phase, bass/vocal overlap proxy and blinded human preference; compare against BPM/key-only planner.
 5. Fit fatigue/recovery only when longitudinal data and baseline comparison support it. Publish negative results and uncertainty. Full-text extraction, preregistration and replication remain outstanding.
+
+## R8 — music theory, spectral blending and mix quality (owner extension)
+See [Mix Intelligence](MIX_INTELLIGENCE.md) for the focused evidence review and normative design: automated DnB DJ research, local consonance and roughness, temporal masking, frequency complementarity, EQ and loudness, listening-comfort proxies, codec compatibility and controlled transition validation. This extends the original research without treating studio multitrack results as direct DJ-mix evidence or file brightness as hearing injury.
