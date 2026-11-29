@@ -4,7 +4,7 @@
 
 CrowdRead helps DJs explore how track structure, tension and release, transitions, pacing and recovery might shape the experience of a set. Drum & bass is the initial validation domain; other genres require separate evidence and evaluation.
 
-> Development status: Phase 0 audio workbench and research. CrowdRead is not yet a validated predictor of real-world audience behavior.
+> Development status: experimental Phase 1 audio analysis and research. CrowdRead is not yet a validated predictor of real-world audience behavior.
 
 ## Planned experience
 
@@ -38,7 +38,7 @@ CrowdRead helps DJs explore how track structure, tension and release, transition
 
 ## Development
 
-Phase 0 includes a single-file waveform and experimental BPM/key reference backend. Run `npm install`, `npm test`, `npm run build`, and `npm run preview` (Node >=22.12). See [Phase 0 implementation notes](docs/PHASE-0.md) and [validation collection templates](docs/VALIDATION-PHASE-0.md). Build/browser and dataset qualification are pending; Phase 1 requires explicit owner approval. No live deployment is claimed yet.
+Phase 0 includes a single-file waveform and experimental BPM/key reference backend. Run `npm install`, `npm test`, `npm run build`, and `npm run preview` (Node >=22.12). See [Phase 0 implementation notes](docs/PHASE-0.md) and [validation collection templates](docs/VALIDATION-PHASE-0.md). Phase 1 has owner approval; the scientific validation gate remains open. No live deployment is claimed yet.
 
 Part of [Circuit Drift Labs](https://djshellshoxxx.github.io/circuitdriftlabs/).
 
@@ -55,3 +55,7 @@ The local-only manual comparison page at `public/set-quality/` visualizes eight 
 ### Technique Intelligence (experimental)
 
 The local audio workbench adds reviewable acoustic candidates and annotations for MCs, vocals, scratching, reversing, rewinds, glitch/stutter, rises, drops, breakdowns and effects. It graphs repetition and editable hypothetical response scenarios, not audience predictions. See [research and evaluation](docs/research/TECHNIQUE_INTELLIGENCE.md). Phase 1 authorized; empirical validation remains open.
+
+### Structure and tension laboratory (experimental)
+
+[Phase 1 design and validation](docs/PHASE-1.md): one-second rhythm/flux features, multiscale local similarity, candidate sections, separate tension/release/intensity traces, editable drop cues, inspectable parameters and export. No crowd-response calibration or Phase 2 completion claimed.

@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="./src/style.css">
 <link rel="stylesheet" href="./src/visuals.css">
 <link rel="stylesheet" href="./src/techniques.css">
+<link rel="stylesheet" href="./src/structure.css">
 </head>
 <body>
 <main class="shell">
@@ -20,7 +21,7 @@
     </a>
     <nav aria-label="Project navigation"><a href="./set-quality/">Set Quality Lab</a><a href="https://djshellshoxxx.github.io/circuitdriftlabs/#tools">All tools</a><a href="https://github.com/djshellshoxxx/CrowdRead">Source</a></nav>
   </header>
-  <div class="hero"><p class="kicker">CDL / DJ LAB / EXPERIMENTAL</p><h1>Crowd<span>Read.</span></h1><p class="lede">Read the signal. Inspect local audio in multiple visual modes, compare measurable features, and record your own listening observations.</p><p class="tag">PHASE 0 <span>•</span> LOCAL PROCESSING <span>•</span> NO CROWD PREDICTION</p></div>
+  <div class="hero"><p class="kicker">CDL / DJ LAB / EXPERIMENTAL</p><h1>Crowd<span>Read.</span></h1><p class="lede">Read the signal. Inspect local audio in multiple visual modes, compare measurable features, and record your own listening observations.</p><p class="tag">PHASE 1 EXPERIMENTAL <span>•</span> LOCAL PROCESSING <span>•</span> NO CROWD PREDICTION</p></div>
   <section aria-labelledby="source"><h2 id="source">01 / Source</h2><label for="file">Choose one local audio file</label>
     <div class="controls"><input id="file" type="file" accept="audio/*,.wav,.mp3,.flac,.aiff,.m4a"><button id="cancel" type="button" disabled>Clear / cancel</button></div>
     <p class="hint">Browser-supported formats only. Limit: 128 MiB encoded, 12 minutes and 48 million decoded samples across all channels. Decoding uses browser memory before the decoded limit can be checked.</p>
@@ -42,6 +43,19 @@
   <section aria-labelledby="measure"><h2 id="measure">03 / Experimental measurements</h2>
     <div class="metrics"><article><h3>Tempo candidates / BPM</h3><p id="tempo">—</p></article><article><h3>Key / Camelot candidates</h3><p id="key">—</p></article></div>
     <p class="hint">Alternatives may reflect half/double-time or relative-key ambiguity. Results are experimental estimates, not calibrated probabilities. Mono downmix and whole-track estimates can miss changes.</p></section>
+  <section id="structure-panel" aria-labelledby="structure-title">
+    <h2 id="structure-title">Structure / tension laboratory</h2>
+    <p>Inspect candidate sections, anticipation, release and musical intensity at one-second resolution. These are independent, experimental estimates, not measured audience behavior.</p>
+    <p id="structure-status" role="status">Load audio to analyse structure.</p>
+    <canvas id="structure-chart" role="img" aria-label="Tension, release, intensity and structural novelty over source time. Use the inspector and segment table for exact values."></canvas>
+    <p class="hint"><span class="structure-tension">Solid orange: tension</span> · <span class="structure-intensity">Dashed teal: intensity</span> · <span class="structure-release">Amber markers: release</span> · <span class="structure-novelty">Dotted: acoustic novelty</span>. Missing values create gaps. Section bands are candidates.</p>
+    <label for="structure-time">Inspect time</label><input id="structure-time" type="range" min="0" max="0" step="1" value="0" disabled><output id="structure-readout" for="structure-time" class="mono">—</output>
+    <div class="controls"><button id="structure-add" type="button" disabled>Add manual drop at cursor</button><button id="structure-reset" type="button" disabled>Reset drop edits and parameters</button><button id="structure-export" type="button" disabled>Export analysis JSON</button></div>
+    <details><summary>Advanced model parameters</summary><p class="hint">All values are experimental, not fitted. Adjusting them recalculates the analysis immediately. Feature scaling, kernel windows and fixed coefficients are described in the <a href="https://github.com/djshellshoxxx/CrowdRead/blob/main/docs/PHASE-1.md">model specification</a>.</p><div id="structure-settings" class="structure-settings"></div></details>
+    <div class="table-scroll"><table><caption>Drop candidates and manual overrides</caption><thead><tr><th>Source time</th><th>Origin</th><th>Evidence</th><th>Actions</th></tr></thead><tbody id="structure-drops"></tbody></table></div>
+    <div class="table-scroll"><table><caption>Tentative functional segments</caption><thead><tr><th>Source interval</th><th>Label</th><th>Origin</th></tr></thead><tbody id="structure-segments"></tbody></table></div>
+    <p class="hint">Rhythm features use the strongest sampled-power channel; level and bands come from the multichannel overview. A drop may be missed or incorrectly detected. Model validation against held-out human ratings is still pending.</p>
+  </section>
   <section aria-labelledby="techniques-title" id="techniques">
     <h2 id="techniques-title">Technique intelligence / experimental</h2>
     <p>Inspect acoustic candidates, annotate DJ techniques and compare hypothetical response contributions. These are not observed or calibrated crowd reactions.</p>
@@ -68,7 +82,7 @@
   <section aria-labelledby="research"><h2 id="research">05 / Real-world evidence</h2><p>Two independent research datasets inform the design. These are research-baseline results, not app-level accuracy or confidence.</p><div id="research-results" class="research-grid"></div><p id="research-limit" class="hint"></p>
     <div class="research-links"><a href="https://github.com/MTG/musav-dataset">MusAV source (Bogdanov et al., 2022)</a><a href="https://github.com/rubycrocker/FME-24-dataset">FME-24 source (Crocker &amp; Fazekas, 2024)</a><a href="https://github.com/djshellshoxxx/CrowdRead/tree/main/docs/research">Reproducible research records</a></div>
   </section>
-  <footer><p>No uploads, accounts, analytics or external runtime assets. Audio is held in memory for processing. The preview uses only a local object URL.</p><div><a href="https://djshellshoxxx.github.io/circuitdriftlabs/">Circuit Drift Labs home</a><span class="mono">v0.0.1 / PHASE 0</span></div></footer>
+  <footer><p>No uploads, accounts, analytics or external runtime assets. Audio is held in memory for processing. The preview uses only a local object URL.</p><div><a href="https://djshellshoxxx.github.io/circuitdriftlabs/">Circuit Drift Labs home</a><span class="mono">v0.0.1 / PHASE 1 EXPERIMENTAL</span></div></footer>
 </main>
 <script type="module" src="./src/main.ts"></script>
 </body>
