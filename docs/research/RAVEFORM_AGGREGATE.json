@@ -1,0 +1,212 @@
+{
+  "dataset": "Raveform",
+  "source": "https://huggingface.co/datasets/taejunkim/raveform",
+  "paper": "https://doi.org/10.5334/tismir.288",
+  "revision": "f0fbae800603608c7d7a4f860524888313f92395",
+  "archive_sha256": "10c97fa9213fe4ca032195e73b6a9d068c0d5ca8a8f603615bb1bdbabffb34de",
+  "annotation_member": "raveform/structures/segments.json",
+  "method": "Annotation-only audit; exact normalized genre tags, fixed 174 BPM and 32-bar 4/4 priors, held-fold-out phrase fitting with oracle reference tempo/downbeat. Consecutive drop sections collapsed into contiguous runs for first-release evaluation. No audio processed; not CrowdRead detection accuracy or crowd validation.",
+  "input_tracks": 1423,
+  "accepted_tracks": 1421,
+  "rejected_tracks": 2,
+  "rejection_reasons": {
+    "section_range_or_overlap": 1,
+    "tempo_order": 1
+  },
+  "genres": {
+    "Techno": 546,
+    "Trance": 175,
+    "Drum & Bass": 170,
+    "Tech House": 143,
+    "Mainstage": 126,
+    "Deep House": 69,
+    "House": 56,
+    "Progressive House": 48,
+    "Melodic House & Techno": 31,
+    "Electronica": 30,
+    "Others": 27
+  },
+  "section_labels": {
+    "drop": 4740,
+    "breakdown": 3189,
+    "outro": 1384,
+    "buildup": 1371,
+    "intro": 1350,
+    "end": 1247,
+    "cooldown": 1245,
+    "altoutro": 231,
+    "altintro": 190,
+    "bridge": 54
+  },
+  "folds": {
+    "0": 176,
+    "1": 177,
+    "2": 177,
+    "3": 179,
+    "4": 179,
+    "5": 179,
+    "6": 178,
+    "7": 176
+  },
+  "all": {
+    "tracks": 1421,
+    "average_bpm": {
+      "n": 1421,
+      "min": 85,
+      "median": 127.9,
+      "mean": 132.74147079521464,
+      "max": 182.8
+    },
+    "duration_sec": {
+      "n": 1421,
+      "min": 183.3331746032,
+      "median": 405.0140816327,
+      "mean": 406.49029180051093,
+      "max": 899.9009750567
+    },
+    "no_drop_tracks": 0,
+    "annotated_drop_boundaries": 4740,
+    "distinct_drop_runs": 3540,
+    "drop_run_count_per_track": {
+      "n": 1421,
+      "min": 1,
+      "median": 2,
+      "mean": 2.4912033779028855,
+      "max": 6
+    }
+  },
+  "dnb": {
+    "tracks": 170,
+    "average_bpm": {
+      "n": 170,
+      "min": 85,
+      "median": 173,
+      "mean": 169.54776470588234,
+      "max": 182.8
+    },
+    "duration_sec": {
+      "n": 170,
+      "min": 189.0568707483,
+      "median": 354.4642403628,
+      "mean": 353.0553726824006,
+      "max": 604.9030612245
+    },
+    "no_drop_tracks": 0,
+    "annotated_drop_boundaries": 578,
+    "distinct_drop_runs": 374,
+    "drop_run_count_per_track": {
+      "n": 170,
+      "min": 1,
+      "median": 2,
+      "mean": 2.2,
+      "max": 5
+    }
+  },
+  "dnb_genres": {
+    "Drum & Bass": 170
+  },
+  "dnb_fixed_174_bpm_baseline": {
+    "n": 170,
+    "within_0_5_bpm": 57,
+    "fraction_within_0_5_bpm": 0.3352941176470588,
+    "absolute_error_bpm": {
+      "n": 170,
+      "min": 0,
+      "median": 1.0049999999999955,
+      "mean": 4.997529411764707,
+      "max": 89
+    }
+  },
+  "dnb_reference_anchor_phrase_baselines": {
+    "eligible_single_tempo_first_downbeat": 85,
+    "excluded_noneligible_dnb": 85,
+    "reference_first_drop_bars_assuming_4_4": {
+      "n": 85,
+      "min": 15.999833333333333,
+      "median": 48.000187499999996,
+      "mean": 54.5057625377451,
+      "max": 176.00993575
+    },
+    "reference_no_drop_tracks": 0,
+    "fitted_bars_by_held_out_fold": {
+      "0": 48,
+      "1": 48,
+      "2": 48,
+      "3": 48,
+      "4": 48,
+      "5": 48,
+      "6": 48,
+      "7": 48
+    },
+    "fixed_32_bars": {
+      "one_second": {
+        "tp": 18,
+        "fp": 67,
+        "fn": 67,
+        "no_drop_false_positives": 0,
+        "precision": 0.21176470588235294,
+        "recall": 0.21176470588235294,
+        "f1": 0.21176470588235294,
+        "absolute_error_when_both_exist": {
+          "n": 85,
+          "min": 0.0000635838150273571,
+          "median": 22.326325581395352,
+          "mean": 33.079832594037356,
+          "max": 207.73160584204834
+        }
+      },
+      "two_local_bars": {
+        "tp": 19,
+        "fp": 66,
+        "fn": 66,
+        "no_drop_false_positives": 0,
+        "precision": 0.2235294117647059,
+        "recall": 0.2235294117647059,
+        "f1": 0.2235294117647059,
+        "absolute_error_when_both_exist": {
+          "n": 85,
+          "min": 0.0000635838150273571,
+          "median": 22.326325581395352,
+          "mean": 33.079832594037356,
+          "max": 207.73160584204834
+        }
+      }
+    },
+    "fold_held_out_fitted_bars": {
+      "one_second": {
+        "tp": 23,
+        "fp": 62,
+        "fn": 62,
+        "no_drop_false_positives": 0,
+        "precision": 0.27058823529411763,
+        "recall": 0.27058823529411763,
+        "f1": 0.27058823529411763,
+        "absolute_error_when_both_exist": {
+          "n": 85,
+          "min": 0.00010344827585129224,
+          "median": 22.069896551724142,
+          "mean": 23.638551813385423,
+          "max": 184.65190876307247
+        }
+      },
+      "two_local_bars": {
+        "tp": 25,
+        "fp": 60,
+        "fn": 60,
+        "no_drop_false_positives": 0,
+        "precision": 0.29411764705882354,
+        "recall": 0.29411764705882354,
+        "f1": 0.29411764705882354,
+        "absolute_error_when_both_exist": {
+          "n": 85,
+          "min": 0.00010344827585129224,
+          "median": 22.069896551724142,
+          "mean": 23.638551813385423,
+          "max": 184.65190876307247
+        }
+      }
+    }
+  },
+  "workflow_run": "https://github.com/djshellshoxxx/CrowdRead/actions/runs/46266789831",
+  "runner_source_commit": "946b56b850e22300937fc6cede7c4d64b35b0151"
+}
