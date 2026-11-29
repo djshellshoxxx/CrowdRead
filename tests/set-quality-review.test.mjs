@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {DIMENSIONS,LEVELS,review,compare} from '../public/set-quality/review.mjs';
+const ratings = n => Object.fromEntries(DIMENSIONS.map(d=>[d.id,n]));
+test('unrated axes remain unknown rather than poor',()=>{const r=review({});assert.equal(r.coverage,0);assert.equal(r.rows.every(x=>x.level===null),true);assert.equal(r.focus.length,0)});
+test('a zero rating is poor and counts toward coverage',()=>{const r=review({rhythm:0});assert.equal(r.coverage,1);assert.equal(r.focus[0].level,0);assert.equal(r.focus[0].label,LEVELS[0])});
+test('all five manual rubric levels are preserved without assigning an overall quality or popularity score',()=>{for(let n=0;n<5;n++){const r=review(ratings(n));assert.equal(r.coverage,DIMENSIONS.length);assert.equal(r.rows.every(x=>x.label===LEVELS[n]),true);assert.equal('overall' in r,false);assert.equal('popularity' in r,false)}});
+test('lowest axes prioritized and tie order stable',()=>{const r=review({rhythm:1,phrasing:0,blend:1,story:4});assert.deepEqual(r.focus.map(x=>x.id),['phrasing','rhythm','blend'])});
+test('invalid ratings rejected rather than coerced or clamped',()=>{for(const v of [-1,5,1.5,NaN,Infinity,'2',{},false])assert.throws(()=>review({rhythm:v}));assert.throws(()=>review({unknown:2}));assert.throws(()=>review(null))});
+test('comparisons require both observations and report ordinal steps, not percent improvement',()=>{const r=compare({rhythm:1,story:4},{rhythm:3,blend:4,story:2});assert.equal(r.find(x=>x.id==='rhythm').steps,2);assert.equal(r.find(x=>x.id==='blend').steps,null);assert.equal(r.find(x=>x.id==='story').steps,-2)});

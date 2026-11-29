@@ -32,6 +32,7 @@ CrowdRead helps DJs explore how track structure, tension and release, transition
 - [Mix Intelligence: music theory, spectral blending, EQ and listening comfort](docs/MIX_INTELLIGENCE.md)
 - [Validation protocol](docs/VALIDATION.md)
 - [Implementation roadmap](docs/ROADMAP.md)
+- [Set Quality Intelligence: research, rubric and visual review](docs/SET_QUALITY.md)
 - [Expanded DJ capability specifications (DJ-01–DJ-26)](docs/DJ_FEATURES.md)
 - [Supplemental DJ research and experiments](docs/research/DJ_EXTENSIONS.md)
 
@@ -46,3 +47,7 @@ Planned Pages address (once configured): https://djshellshoxxx.github.io/CrowdRe
 License: to be selected by the repository owner. External code, models, datasets and audio require separate license verification.
 
 The DJ expansion covers editable beatgrids and cues, tonal/rhythmic matching, dynamic sound profiles, transition recipes, double-drop search, audio quality, smart crates, library similarity, contingency planning, practice/review, interoperability and advanced local research packs. The core remains first; see the dependency gates in the expanded feature specification.
+
+### Set Quality Lab (research prototype)
+
+The local-only manual comparison page at `public/set-quality/` visualizes eight independent reviewer dimensions, five ordinal levels, unknown coverage, genre/slot guidance and A/B priorities. It is a research annotation aid, not an automatic quality score. After a successful Pages build, the relative route is `set-quality/`. Automatic diagnostics depend on the core timeline and Mix Intelligence qualification; see the [specification](docs/SET_QUALITY.md).
