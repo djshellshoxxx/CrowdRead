@@ -45,3 +45,15 @@ test("identifier allocation wraps and skips occupied IDs after hostile maximum s
  assert.deepEqual(allocateSetId("occ",restored.serial,new Set(["occ-1","occ-2","occ-999999999"])),{id:"occ-3",serial:3});
  assert.throws(()=>allocateSetId("occ",Infinity,new Set()));
 });
+
+test("schema 3 preserves exact source identities without trusting imported measurements",()=>{
+ const h="a".repeat(64),identified=new Map([[asset.id,{...asset,sourceHash:h}]]);
+ const text=encodeSetProject(identified,items),raw=JSON.parse(text);
+ assert.equal(raw.schemaVersion,3);
+ const restored=decodeSetProject(text);
+ assert.equal(restored.assets.get(asset.id).sourceHash,h);
+ assert.equal(restored.assets.get(asset.id).imported,true);
+ assert.equal(encodeSetProject(restored.assets,restored.items),text);
+ for(const bad of [null,123,"a".repeat(63),"g".repeat(64)]){raw.assets[0].sourceHash=bad;assert.throws(()=>decodeSetProject(JSON.stringify(raw)),/Invalid source SHA-256/);}
+ assert.equal(JSON.parse(saved()).schemaVersion,1);
+});

@@ -142,13 +142,19 @@ try{
   assert.ok(await page.getByLabel("Remove track 1",{exact:true}).isDisabled());
   await page.getByLabel("Lock track 2",{exact:true}).uncheck();
   // Actual offline A/B render from explicit local re-link, then invalidate on edits.
+  const modified=fixture();modified.buffer[modified.buffer.length-1]^=1;
+  await page.locator("#audition-a").setInputFiles(modified);
+  await page.locator("#audition-b").setInputFiles(fixture());
+  await page.locator("#audition-render").click();
+  await page.waitForFunction(()=>document.querySelector("#audition-status").textContent.includes("SHA-256 does not match"));
+  assert.ok(await page.locator("#audition-results").isHidden());
   await page.locator("#audition-a").setInputFiles(fixture());
   await page.locator("#audition-b").setInputFiles(fixture());
   await page.locator("#audition-curve").selectOption("equal-power");
   await page.locator("#audition-render").click();
   await page.waitForFunction(()=>!document.querySelector("#audition-results").hidden);
   assert.match(await page.locator("#audition-metrics").innerText(),/samples above full scale/);
-  assert.match(await page.locator("#audition-status").innerText(),/Source identity unverified/);
+  assert.match(await page.locator("#audition-status").innerText(),/Both source SHA-256 hashes match/);
   assert.ok((await page.locator("#audition-original").getAttribute("src")).startsWith("blob:"));
   await page.locator("#audition-offset").fill("1");await page.locator("#audition-offset").press("Tab");
   assert.ok(await page.locator("#audition-results").isHidden());
@@ -163,7 +169,7 @@ try{
   const projectText=await readFile(projectPath,"utf8"),project=JSON.parse(projectText);
   assert.equal(project.kind,"crowdread-set-project");assert.equal(project.assets.length,1);
   assert.equal(project.occurrences.length,2);assert.ok(project.assets[0].overview.frames.length>0);
-  assert.equal(project.schemaVersion,2);assert.equal(project.assets[0].overview.bandProfile.version,"hann-band-power-v1");
+  assert.equal(project.schemaVersion,3);assert.match(project.assets[0].sourceHash,/^[0-9a-f]{64}$/);assert.equal(project.assets[0].overview.bandProfile.version,"hann-band-power-v1");
   assert.match(await page.locator("#plan-transitions").innerText(),/Quarter-second Hann-window band power/);
   await page.locator("#plan-open").setInputFiles({name:"broken.json",mimeType:"application/json",buffer:Buffer.from("{}")});
   await page.waitForFunction(()=>document.querySelector("#plan-status").textContent.startsWith("Project not restored"));
