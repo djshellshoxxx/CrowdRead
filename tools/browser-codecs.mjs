@@ -1,0 +1,122 @@
+// Synthetic codec qualification. No external runtime requests.
+import assert from "node:assert/strict";
+import {spawnSync} from "node:child_process";
+import {createReadStream} from "node:fs";
+import {mkdtemp,mkdir,readFile,writeFile,rm,stat} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import path from "node:path";
+import http from "node:http";
+import {chromium,firefox,webkit} from "playwright";
+const engine=process.argv[2],engines={chromium,firefox,webkit};
+assert.ok(Object.hasOwn(engines,engine));
+const variants=[
+ ["wav16","wav","audio/wav","pcm_s16le",[],44100,2],
+ ["wav24","wav","audio/wav","pcm_s24le",[],48000,1],
+ ["wavfloat","wav","audio/wav","pcm_f32le",[],48000,2],
+ ["mp3-cbr","mp3","audio/mpeg","libmp3lame",["-b:a","128k"],44100,2],
+ ["mp3-vbr","mp3","audio/mpeg","libmp3lame",["-q:a","3"],48000,1],
+ ["flac16","flac","audio/flac","flac",["-sample_fmt","s16"],44100,1],
+ ["flac24","flac","audio/flac","flac",["-sample_fmt","s32","-bits_per_raw_sample","24"],48000,2],
+ ["vorbis","ogg","audio/ogg","libvorbis",["-q:a","4"],44100,2],
+ ["opus","opus","audio/ogg","libopus",["-b:a","96k"],48000,1],
+ ["vorbis-oga","oga","audio/ogg","libvorbis",["-q:a","4","-f","ogg"],48000,1],
+];
+const root=path.resolve("dist"),prefix="/CrowdRead/",fixtures=await mkdtemp(path.join(tmpdir(),"crowdread-codecs-"));
+const output=path.resolve("qa-artifacts","codec-"+engine+".json"),results=[];
+const report={engine,platform:process.platform,architecture:process.arch,source:"Generated 4-second 440 Hz sine; not real music",variants:results};
+const mime={".html":"text/html",".js":"text/javascript",".css":"text/css",".json":"application/json",".svg":"image/svg+xml"};
+const server=http.createServer(async(req,res)=>{
+ try{
+  const u=new URL(req.url,"http://localhost");
+  if(!u.pathname.startsWith(prefix)){res.writeHead(404).end();return;}
+  const file=path.resolve(root,decodeURIComponent(u.pathname.slice(prefix.length))||"index.html");
+  if(!file.startsWith(root+path.sep)||(await stat(file)).isDirectory()){res.writeHead(404).end();return;}
+  res.writeHead(200,{"Content-Type":mime[path.extname(file)]??"application/octet-stream"});
+  createReadStream(file).pipe(res);
+ }catch{res.writeHead(404).end();}
+});
+let browser;
+try{
+ await mkdir(path.dirname(output),{recursive:true});
+ const version=spawnSync("ffmpeg",["-version"],{encoding:"utf8"});
+ assert.equal(version.status,0,version.stderr);report.ffmpeg=version.stdout.split("\n")[0];
+ for(const [id,ext,type,codec,options,rate,channels] of variants){
+  const filename=path.join(fixtures,id+"."+ext);
+  const x=spawnSync("ffmpeg",["-hide_banner","-loglevel","error","-nostdin","-f","lavfi","-i","sine=frequency=440:sample_rate="+rate+":duration=4","-ac",String(channels),"-c:a",codec,...options,"-y",filename],{encoding:"utf8",timeout:30000});
+  assert.equal(x.status,0,id+" generation: "+x.stderr);
+ }
+ await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+ const origin="http://127.0.0.1:"+server.address().port;
+ browser=await engines[engine].launch();report.browserVersion=browser.version();
+ const context=await browser.newContext({acceptDownloads:true});
+ const external=[];await context.route("**/*",route=>{
+  const url=route.request().url();
+  if(/^https?:/.test(url)&&!url.startsWith(origin+"/")){external.push(url);return route.abort();}
+  return route.continue();
+ });
+ for(const [id,ext,type,codec,options,rate,channels] of variants){
+  const item={id,codec,rate,channels,native:"unknown",app:"not-run",preview:"not-run",relink:"not-run"};
+  results.push(item);
+  const page=await context.newPage(),errors=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  try{
+   await page.goto(origin+prefix);
+   const buffer=await readFile(path.join(fixtures,id+"."+ext)),file={name:id+"."+ext,mimeType:type,buffer};
+   const probe=await page.evaluate(async bytes=>{
+    const out={};
+    for(const rate of [22050,44100]){
+     try{
+      const ctx=new OfflineAudioContext(1,1,rate);
+      const b=await ctx.decodeAudioData(Uint8Array.from(bytes).buffer);
+      let peak=0;for(const n of b.getChannelData(0))peak=Math.max(peak,Math.abs(n));
+      out[rate]={duration:b.duration,channels:b.numberOfChannels,rate:b.sampleRate,peak};
+     }catch(e){out[rate]={error:String(e)};}
+    }return out;
+   },Array.from(buffer));
+   item.probe=probe;item.native=probe[22050].error?"unsupported":"decoded";
+   await page.locator("#file").setInputFiles(file);
+   await page.waitForFunction(()=>/^(Analysis complete|Unable to analyse file|Analysis failed|Analysis worker failed)/.test(document.querySelector("#status").textContent),{},{timeout:30000});
+   item.status=await page.locator("#status").innerText();
+   if(item.native==="unsupported"){
+    assert.match(item.status,/^Unable to analyse file/);
+    assert.ok(await page.locator("#retry-analysis").isEnabled());
+    item.app="unsupported-reported";
+   }else{
+    for(const p of [probe[22050],probe[44100]])if(!p.error){assert.ok(Math.abs(p.duration-4)<.1,id+" duration");assert.equal(p.channels,channels);assert.ok(p.peak>.02&&p.peak<.5);}
+    assert.match(item.status,/^Analysis complete/);
+    assert.equal(await page.locator("#analysis-progress").getAttribute("value"),"100");
+    item.app="analyzed";
+    const preview=await page.locator("#preview").evaluate(async el=>{
+     if(el.readyState<1&&!el.error)await new Promise(resolve=>{const timer=setTimeout(resolve,5000);for(const event of ["loadedmetadata","error"])el.addEventListener(event,()=>{clearTimeout(timer);resolve();},{once:true});});
+     if(el.error||!Number.isFinite(el.duration))return {error:el.error?.message||"metadata unavailable"};
+     el.currentTime=1.5;
+     if(el.seeking)await new Promise(resolve=>{const timer=setTimeout(resolve,5000);el.addEventListener("seeked",()=>{clearTimeout(timer);resolve();},{once:true});});
+     return {duration:el.duration,time:el.currentTime,seeking:el.seeking};
+    });
+    item.preview=preview.error?"unsupported":"seeked";item.previewEvidence=preview;
+    if(!preview.error){assert.ok(Math.abs(preview.duration-4)<.15);assert.ok(Math.abs(preview.time-1.5)<.15&&!preview.seeking);}
+    await page.locator("#plan-add").click();await page.locator("#plan-add").click();
+    const overlap=page.getByLabel("Track 2 Incoming overlap (s)",{exact:true});await overlap.fill("1");await overlap.press("Tab");
+    await page.locator("#audition-a").setInputFiles(file);await page.locator("#audition-b").setInputFiles(file);
+    await page.locator("#audition-render").click();
+    await page.waitForFunction(()=>!document.querySelector("#audition-results").hidden||document.querySelector("#audition-status").textContent.startsWith("Audition not rendered"),{},{timeout:30000});
+    const status=await page.locator("#audition-status").innerText();item.relinkEvidence=status;
+    if(probe[44100].error){assert.match(status,/^Audition not rendered/);item.relink="unsupported-reported";}
+    else{assert.match(status,/Both source SHA-256 hashes match/);assert.ok(await page.locator("#audition-results").isVisible());item.relink="rendered";}
+   }
+   assert.deepEqual(errors,[]);
+  }catch(e){item.failure=String(e);process.exitCode=1;}
+  finally{await page.close();}
+ }
+ const bad=await context.newPage();await bad.goto(origin+prefix);
+ await bad.locator("#file").setInputFiles({name:"bad.mp3",mimeType:"audio/mpeg",buffer:Buffer.from("not an audio file")});
+ await bad.waitForFunction(()=>document.querySelector("#status").textContent.startsWith("Unable to analyse file"),{},{timeout:30000});
+ report.corruptInput=await bad.locator("#status").innerText();
+ await bad.close();assert.deepEqual(external,[]);
+ report.externalRequests=external.length;
+ report.nativeFixtureGate=results.every(r=>r.app==="analyzed"&&r.preview==="seeked"&&r.relink==="rendered"&&!r.failure);
+ console.log(JSON.stringify(report,null,2));
+}finally{
+ await writeFile(output,JSON.stringify(report,null,2)+"\n");
+ await browser?.close();server.close();await rm(fixtures,{recursive:true,force:true});
+}
