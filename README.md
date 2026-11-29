@@ -32,6 +32,8 @@ CrowdRead helps DJs explore how track structure, tension and release, transition
 - [Mix Intelligence: music theory, spectral blending, EQ and listening comfort](docs/MIX_INTELLIGENCE.md)
 - [Validation protocol](docs/VALIDATION.md)
 - [Implementation roadmap](docs/ROADMAP.md)
+- [Expanded DJ capability specifications (DJ-01–DJ-26)](docs/DJ_FEATURES.md)
+- [Supplemental DJ research and experiments](docs/research/DJ_EXTENSIONS.md)
 
 ## Development
 
@@ -40,3 +42,5 @@ The project begins with research and specification. A static browser prototype a
 Planned Pages address (once configured): https://djshellshoxxx.github.io/CrowdRead/
 
 License: to be selected by the repository owner. External code, models, datasets and audio require separate license verification.
+
+The DJ expansion covers editable beatgrids and cues, tonal/rhythmic matching, dynamic sound profiles, transition recipes, double-drop search, audio quality, smart crates, library similarity, contingency planning, practice/review, interoperability and advanced local research packs. The core remains first; see the dependency gates in the expanded feature specification.
