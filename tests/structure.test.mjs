@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";
+import {test} from "node:test";
+import * as api from "../src/structure.mjs";
+function testCases(api,check){
+ const {extractRhythm,structure,compareTension}=api;
+ const f=(i,rms=-25,bass=.15,centroid=800,onsets=2,flux=.04)=>({start:i,end:i+1,rmsDbfs:rms,peak:.4,bands:[bass,1-bass,0],centroidHz:centroid,onsetsPerSec:onsets,flux});
+ const frames=Array.from({length:64},(_,i)=>i<8?f(i,-28,.25,600,2):i<16?f(i,-25,.12,700+(i-8)*320,2+(i-8)*.85,.06+(i-8)*.035):i<34?f(i,-9,.56,1100,7,.13):i<42?f(i,-27,.1,700+(i-34)*260,2+(i-34)*.8,.06+(i-34)*.035):i<58?f(i,-10,.58,1000,7,.13):f(i,-24,.18,650,2,.05));
+ const r=structure(frames);
+ check(r.drops.some(x=>Math.abs(x.timeSec-16)<=1),"first drop candidate");
+ check(r.drops.some(x=>Math.abs(x.timeSec-42)<=1),"second drop candidate");
+ check(r.curve[15].tension>r.curve[8].tension,"tension rises during build");
+ const drop=r.drops.find(x=>Math.abs(x.timeSec-16)<=1),k=Math.round(drop.timeSec);
+ check(r.curve[k].release>0&&r.curve[k+1].tension<r.curve[k].tension,"release independent and tension falls");
+ check(r.segments[0].start===0&&r.segments.at(-1).end===64&&r.segments.every((s,i)=>s.end>s.start&&(i===0||s.start===r.segments[i-1].end)),"segments cover timeline once");
+ check(r.segments.some(s=>s.label==="build")&&r.segments.some(s=>s.label==="drop"),"build and drop labels");
+ check(structure(Array.from({length:40},(_,i)=>f(i,-15,.4,900,5,.1))).drops.length===0,"steady groove abstention");
+ check(structure(Array.from({length:40},(_,i)=>f(i,i<20?-28:-8,.4,900,5,.1))).drops.length===0,"gain-only step is not drop");
+ const silent=i=>({start:i,end:i+1,rmsDbfs:null,peak:0,bands:null,centroidHz:null,onsetsPerSec:0,flux:null});
+ const s=structure(Array.from({length:20},(_,i)=>silent(i)));
+ check(s.drops.length===0&&s.curve.every(x=>x.tension===null&&x.release===null&&x.intensity===null),"silence remains unknown");
+ const gap=frames.map(x=>({...x}));gap[15]=silent(15);check(structure(gap).curve[15].tension===null,"missing frame abstains");
+ check(r.curve.every(x=>[x.tension,x.release,x.intensity,x.novelty,x.drive].every(v=>v===null||Number.isFinite(v)&&v>=0&&v<=1)),"bounded output");
+ check(JSON.stringify(r)===JSON.stringify(structure(frames)),"deterministic");
+ check(structure(frames,{excludedDrops:[drop.timeSec]}).drops.every(d=>d.timeSec!==drop.timeSec),"manual exclusion");
+ check(structure(frames,{manualDrops:[25]}).drops.some(d=>d.timeSec===25&&d.source==="manual"),"manual addition");
+ let bad=false;try{structure(frames,{attack:NaN})}catch{bad=true;}check(bad,"invalid parameter rejected");
+ bad=false;try{structure([f(0),f(2)])}catch{bad=true;}check(bad,"gapped timebase rejected");
+ const rate=22050,pcm=new Float32Array(rate*4+11025);
+ for(let t=.15;t<4.5;t+=.25){const start=Math.round(t*rate);for(let j=0;j<300&&start+j<pcm.length;j++)pcm[start+j]=Math.exp(-j/45)*Math.sin(j*.8);}
+ const rhythm=extractRhythm(pcm,rate);
+ check(rhythm.length===5&&rhythm[4].end===4.5,"partial final bin retained");
+ check(rhythm.slice(1,4).every(x=>x.onsetsPerSec>=2&&x.onsetsPerSec<=6),"pulse train onset rate");
+ check(extractRhythm(new Float32Array(rate*2),rate).every(x=>x.flux===null&&x.onsetsPerSec===0),"silent rhythm abstains");
+ const sine=Float32Array.from({length:rate*4},(_,i)=>.3*Math.sin(2*Math.PI*440*i/rate));
+ check(extractRhythm(sine,rate).slice(1).every(x=>x.onsetsPerSec<=1),"steady tone not continuous onsets");
+ const ev=compareTension([0,.5,1,null,.75],[0,50,100,20,75]);
+ check(Math.abs(ev.pearson-1)<1e-9&&ev.n===4&&ev.mae===0,"aligned rating comparison");
+ check(compareTension([.5,.5,.5],[0,50,100]).pearson===null,"constant curve correlation undefined");
+ check(compareTension([null,0,1],[100,null,0]).pearson===null,"insufficient paired data");
+ bad=false;try{compareTension([1],[101])}catch{bad=true;}check(bad,"invalid ratings rejected");
+ return {drops:r.drops,segments:r.segments,build:[r.curve[8],r.curve[15],r.curve[k],r.curve[k+1]],rhythm};
+}
+test("Phase 1 rhythm, multiscale structure, tension, release and rating comparison",()=>testCases(api,(ok,name)=>assert.ok(ok,name)));

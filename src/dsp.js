@@ -10,7 +10,7 @@ const MAJOR_WHEEL=[8,3,10,5,12,7,2,9,4,11,6,1];
 
 const MINOR_WHEEL=[5,12,7,2,9,4,11,6,1,8,3,10];
 
-function fftFactory(n){
+export function fftFactory(n){
   const r=new Float64Array(n),i=new Float64Array(n),w=new Float64Array(n),rev=new Uint32Array(n),c=new Float64Array(n/2),s=new Float64Array(n/2),m=new Float64Array(n/2+1);
   for(let k=0;k<n;k++){let x=k,y=0;for(let b=n;b>1;b>>=1){y=y*2+(x&1);x>>=1;}rev[k]=y;w[k]=.5-.5*Math.cos(2*Math.PI*k/(n-1));if(k<n/2){c[k]=Math.cos(2*Math.PI*k/n);s[k]=-Math.sin(2*Math.PI*k/n);}}
   return (pcm,offset)=>{for(let k=0;k<n;k++){r[rev[k]]=pcm[offset+k]*w[k];i[rev[k]]=0;}for(let z=2;z<=n;z*=2){let half=z/2,stride=n/z;for(let start=0;start<n;start+=z)for(let k=0;k<half;k++){let a=start+k,b=a+half,j=k*stride,v=r[b]*c[j]-i[b]*s[j],u=r[b]*s[j]+i[b]*c[j];r[b]=r[a]-v;i[b]=i[a]-u;r[a]+=v;i[a]+=u;}}for(let k=0;k<m.length;k++)m[k]=Math.hypot(r[k],i[k]);return m;};
