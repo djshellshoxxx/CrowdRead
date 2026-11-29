@@ -82,3 +82,10 @@ Every experiment: commit, dataset revision/license, split, configuration, random
 
 ## Coordination
 This annex records independent evidence review and detailed validation proposals. The canonical specification and roadmap on main take precedence; integrate requirements only after checking for overlaps. No experimental measurements have been produced.
+
+## Executable benchmark baseline (2026-11-29)
+
+- [Evaluator](../../tools/evaluate-drop-events.mjs) and [tests](../../tools/evaluate-drop-events.test.mjs) are on main. Run `node --test tools/evaluate-drop-events.test.mjs` with Node 22+; no dependencies.
+- Ordered one-to-one dynamic programming maximizes the number of matched drop events within the tolerance, then minimizes total absolute timing error. Duplicate predictions remain separate; no-drop false positives and abstentions are counted. Precision/recall with zero denominators and F1 for two empty event lists are null, not perfect scores. Aggregate TP/FP/FN for micro metrics. Reference and estimate arrays must be sorted finite seconds in [0,86400] and contain at most 1000 events each; default tolerance is 1 s. This evaluates detections; it does not detect drops or establish audio accuracy.
+- Local Node 22.16.0: initial missing-module test failed as expected; added timestamp-limit test failed before bounds fix; final 8/8 tests passed, including 250 deterministic small-case comparisons to an exhaustive chronological matcher. Published source/test Git blob IDs were verified identical to the locally tested files: 603caaddfc88d1c0f97b1a0783f0fbface9e0910 and 5a67f9d7b144289658e3b3366069c8eb5dd448ce. No browser test or empirical dataset evaluation yet.
+- Next: reconcile latest main and active worker scope, implement local audio import/waveform and feature extraction, generate rights-free synthetic fixtures, build cue annotation UI and a manifest-driven benchmark runner consuming this evaluator. Confirm the project and dependency licenses before integrating third-party libraries or models. Avoid duplicating the canonical docs now on main.
