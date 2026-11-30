@@ -1,4 +1,4 @@
-import {closeSync, fstatSync, openSync, readSync} from "node:fs";
+import {closeSync, constants, fstatSync, openSync, readSync, statSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {evaluateDrops} from "./drop-evaluation.mjs";
 
@@ -9,7 +9,8 @@ const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
 
 function readBoundedJson(path, limit) {
   // Local paths only; never publish a pathname in the receipt.
-  const fd = openSync(path, "r");
+  if (!statSync(path).isFile()) throw new Error("Evaluation input is nonregular");
+  const fd = openSync(path, constants.O_RDONLY | (constants.O_NONBLOCK ?? 0));
   try {
     const info = fstatSync(fd);
     if (!info.isFile() || info.size > limit || info.size < 1)
