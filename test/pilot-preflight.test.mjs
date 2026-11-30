@@ -1,5 +1,11 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
+import {mkdtempSync,writeFileSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {fileURLToPath} from "node:url";
+import {spawnSync} from "node:child_process";
+import {createHash} from "node:crypto";
 import {pilotPreflight} from "../tools/pilot-preflight.mjs";
 
 const styles=["liquid","neurofunk","jump-up","jungle","other-dnb"];
@@ -46,4 +52,27 @@ test("existing evaluator rejects leakage and malformed labels; pilot rejects mal
   assert.throws(()=>pilotPreflight(m),/pilot metadata/);
   m.tracks[10].pilot.subgenre="liquid";m.tracks[10].annotators=["a"];
   assert.throws(()=>pilotPreflight(m),/two distinct/);
+});
+
+test("CLI preflight binds exact bytes, exits 2 for incomplete cohort, and rejects predictions",()=>{
+  const dir=mkdtempSync(join(tmpdir(),"cr-pilot-"));
+  try{
+    const file=join(dir,"private-manifest.json"),cli=fileURLToPath(new URL("../tools/evaluate-drops.mjs",import.meta.url));
+    const run=(...args)=>spawnSync(process.execPath,[cli,"--pilot-preflight",...args],{encoding:"utf8"});
+    const m=fixture(),raw=JSON.stringify(m)+"\n";writeFileSync(file,raw);
+    const ok=run(file);assert.equal(ok.status,0,ok.stderr);
+    const report=JSON.parse(ok.stdout);
+    assert.equal(report.manifestSha256,createHash("sha256").update(raw).digest("hex"));
+    assert.equal(report.manifestByteLength,Buffer.byteLength(raw));
+    assert.equal(report.empiricalQualification,false);
+    assert(!ok.stdout.includes(dir));
+    const rejected=run(file,file);assert.notEqual(rejected.status,0);
+    assert.match(rejected.stderr,/never predictions/);
+    assert.equal(rejected.stdout,"");
+    m.tracks.pop();writeFileSync(file,JSON.stringify(m));
+    const blocked=run(file);assert.equal(blocked.status,2,blocked.stderr);
+    assert(JSON.parse(blocked.stdout).blockers.includes("fewer-than-30-tracks"));
+    const mismatch=run("--manifest-sha256","f".repeat(64),file);
+    assert.notEqual(mismatch.status,0);assert.match(mismatch.stderr,/mismatch/);
+  }finally{rmSync(dir,{recursive:true,force:true});}
 });
