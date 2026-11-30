@@ -151,6 +151,6 @@ export function createVisuals(){
     reset(){planner.clearCurrent();analysis=null;legacy=null;time=0;trackName="";trackToken++;scrub.disabled=true;scrub.max="0";record.disabled=true;clearMedia();tbody.replaceChildren();readout();changeMode();},
     setWave(peaks){legacy=peaks;draw();},
     setOverview(overview,name,hash){planner.setCurrent(overview,name,hash);analysis=overview;trackName=name;scrub.max=String(overview.duration);scrub.disabled=false;record.disabled=false;readout();changeMode();},
-    setMedia(file){clearMedia();mediaUrl=URL.createObjectURL(file);audio.src=mediaUrl;audio.hidden=false;}
+    setMedia(file){clearMedia();mediaUrl=URL.createObjectURL(file);audio.hidden=false;audio.src=mediaUrl;audio.load();}
   };
 }
