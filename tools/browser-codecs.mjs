@@ -20,6 +20,14 @@ const variants=[
  ["vorbis","ogg","audio/ogg","libvorbis",["-q:a","4"],44100,2],
  ["opus","opus","audio/ogg","libopus",["-b:a","96k"],48000,1],
  ["vorbis-oga","oga","audio/ogg","libvorbis",["-q:a","4","-f","ogg"],48000,1],
+ ["wav16-mono","wav","audio/wav","pcm_s16le",[],32000,1],
+ ["wav24-stereo","wav","audio/wav","pcm_s24le",[],96000,2],
+ ["mp3-cbr-low","mp3","audio/mpeg","libmp3lame",["-b:a","64k"],24000,1],
+ ["mp3-vbr-stereo","mp3","audio/mpeg","libmp3lame",["-q:a","3"],44100,2],
+ ["flac16-stereo","flac","audio/flac","flac",["-sample_fmt","s16"],48000,2],
+ ["flac24-mono","flac","audio/flac","flac",["-sample_fmt","s32","-bits_per_raw_sample","24"],44100,1],
+ ["opus-stereo","opus","audio/ogg","libopus",["-b:a","96k"],48000,2],
+ ["vorbis-mono","ogg","audio/ogg","libvorbis",["-q:a","4"],32000,1],
 ];
 const root=path.resolve("dist"),prefix="/CrowdRead/",fixtures=await mkdtemp(path.join(tmpdir(),"crowdread-codecs-"));
 const output=path.resolve("qa-artifacts","codec-"+engine+".json"),results=[];
@@ -82,11 +90,11 @@ try{
     assert.ok(await page.locator("#retry-analysis").isEnabled());
     item.app="unsupported-reported";
    }else{
-    for(const p of [probe[22050],probe[44100]])if(!p.error){assert.ok(Math.abs(p.duration-4)<.1,id+" duration");assert.equal(p.channels,channels);assert.ok(p.peak>.02&&p.peak<.5);}
+    for(const rate of [22050,44100]){const p=probe[rate];if(!p.error){assert.ok(Math.abs(p.duration-4)<.1,id+" duration");assert.equal(p.channels,channels);assert.equal(p.rate,rate);assert.ok(p.peak>.02&&p.peak<.5);}}
     assert.match(item.status,/^Analysis complete/);
     assert.equal(await page.locator("#analysis-progress").getAttribute("value"),"100");
     item.app="analyzed";
-    const expectedHint=id.startsWith("wav")?(id==="wavfloat"?"WAV / IEEE float":"WAV / PCM"):id.startsWith("mp3")?"MPEG audio / MP3":id.startsWith("flac")?"FLAC / FLAC":id==="opus"?"Ogg / Opus":"Ogg / Vorbis";
+    const expectedHint=id.startsWith("wav")?(id==="wavfloat"?"WAV / IEEE float":"WAV / PCM"):id.startsWith("mp3")?"MPEG audio / MP3":id.startsWith("flac")?"FLAC / FLAC":id.startsWith("opus")?"Ogg / Opus":"Ogg / Vorbis";
     item.headerHint=await page.locator("#duration").innerText();
     assert.ok(item.headerHint.includes("Header hint: "+expectedHint),id+" "+item.headerHint);
     const preview=await page.locator("#preview").evaluate(async el=>{
@@ -128,8 +136,9 @@ try{
  assert.doesNotMatch(report.predecodeBudget,/offline audio editor/);
  await oversized.close();assert.deepEqual(external,[]);
  report.externalRequests=external.length;
- report.nativeFixtureGate=results.every(r=>r.app==="analyzed"&&r.preview==="seeked"&&r.relink==="rendered"&&!r.failure);
+ report.nativeFixtureGate=results.length===variants.length&&results.every(r=>r.app==="analyzed"&&r.preview==="seeked"&&r.relink==="rendered"&&!r.failure);
  console.log(JSON.stringify(report,null,2));
+ assert.equal(report.nativeFixtureGate,true,"Mandatory native codec matrix did not qualify; inspect the JSON report");
 }finally{
  await writeFile(output,JSON.stringify(report,null,2)+"\n");
  await browser?.close();server.close();await rm(fixtures,{recursive:true,force:true});
