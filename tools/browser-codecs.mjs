@@ -98,13 +98,28 @@ try{
     item.headerHint=await page.locator("#duration").innerText();
     assert.ok(item.headerHint.includes("Header hint: "+expectedHint),id+" "+item.headerHint);
     const preview=await page.locator("#preview").evaluate(async el=>{
-     if(el.readyState<1&&!el.error)await new Promise(resolve=>{const timer=setTimeout(resolve,5000);for(const event of ["loadedmetadata","error"])el.addEventListener(event,()=>{clearTimeout(timer);resolve();},{once:true});});
-     if(el.error||!Number.isFinite(el.duration))return {error:el.error?.message||"metadata unavailable"};
+     const started=performance.now();
+     // Slow metadata is not proof of an unsupported codec. Keep the mandatory
+     // playback gate, but distinguish media errors from bounded wait timeouts.
+     const wait=async(predicate,events,ms)=>{
+      if(predicate())return;
+      await new Promise(resolve=>{
+       const done=()=>{clearTimeout(timer);for(const event of events)el.removeEventListener(event,check);resolve();};
+       const check=()=>{if(predicate())done();};
+       const timer=setTimeout(done,ms);
+       for(const event of events)el.addEventListener(event,check);
+       check();
+      });
+     };
+     await wait(()=>el.error||(el.readyState>=1&&Number.isFinite(el.duration)),["loadedmetadata","durationchange","loadeddata","error"],15000);
+     const state=()=>({readyState:el.readyState,networkState:el.networkState,errorCode:el.error?.code??null,elapsedMs:Math.round(performance.now()-started)});
+     if(el.error||el.readyState<1||!Number.isFinite(el.duration))return {error:el.error?.message|| (el.error?"media error":"metadata timeout"),...state()};
      el.currentTime=1.5;
-     if(el.seeking)await new Promise(resolve=>{const timer=setTimeout(resolve,5000);el.addEventListener("seeked",()=>{clearTimeout(timer);resolve();},{once:true});});
-     return {duration:el.duration,time:el.currentTime,seeking:el.seeking};
+     await wait(()=>el.error||!el.seeking,["seeked","error"],10000);
+     if(el.error)return {error:el.error.message||"media error during seek",...state()};
+     return {duration:el.duration,time:el.currentTime,seeking:el.seeking,...state()};
     });
-    item.preview=preview.error?"unsupported":"seeked";item.previewEvidence=preview;
+    item.preview=preview.error?(preview.errorCode===4?"unsupported":"failed"):"seeked";item.previewEvidence=preview;
     if(!preview.error){assert.ok(Math.abs(preview.duration-4)<.15);assert.ok(Math.abs(preview.time-1.5)<.15&&!preview.seeking);}
     await page.locator("#plan-add").click();await page.locator("#plan-add").click();
     const overlap=page.getByLabel("Track 2 Incoming overlap (s)",{exact:true});await overlap.fill("1");await overlap.press("Tab");
