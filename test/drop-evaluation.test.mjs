@@ -60,3 +60,25 @@ test("interval matching agrees with exhaustive cardinality and distance oracle",
     assert.ok(got.tp===expected[0] && Math.abs(got.signedErrorsSec.reduce((s,x)=>s+Math.abs(x),0)-expected[1])<1e-9 && got.tp+got.fp===p.length && got.tp+got.fn===ranges.length,"interval oracle "+k);
   }
 });
+
+test("independent musical grids score variable tempo, meter and explicit missingness",()=>{
+  const make=(id,extra={})=>({sha256:id.repeat(64),recordingFamily:id,artistGroups:[id],genre:"DnB",rights:"synthetic",annotationRevision:"v1",split:"test",durationSec:20,analysisSampleRateHz:22050,labelStatus:"drops",drops:[5],annotators:["a","b"],...extra});
+  const grid={kind:"independent-adjudicated",beatsPerBar:3,anchors:[{timeSec:0,beat:0},{timeSec:5,beat:10},{timeSec:20,beat:70}]};
+  const a=make("a",{referenceBeatGrid:grid}), b=make("b",{referenceBeatGrid:grid}), c=make("c"), d=make("d",{referenceBeatGrid:grid,labelStatus:"no-drop",drops:[]}), e=make("e",{referenceBeatGrid:grid,labelStatus:"unknown",drops:[]});
+  const manifest={schemaVersion:1,referenceRevision:"v1",modelCommit:"a".repeat(40),corpusKind:"synthetic",tracks:[a,b,c,d,e]};
+  const evidence=(t,points)=>({schemaVersion:2,source:{sha256:t.sha256,durationSec:20,analysisSampleRateHz:22050},defaultBaseline:{kind:"automatic-default-settings-no-manual-edits",drops:points.map(timeSec=>({timeSec,source:"candidate"}))}});
+  const out=evaluateDrops(manifest,[evidence(a,[5.25,5.5]),evidence(c,[5]),evidence(d,[4]),evidence(e,[1])]).overall;
+  const m=out.musicalTiming;
+  assert.ok(m.eligibleTracks===3 && m.scoredTracks===2 && m.missingEvidenceTracks===1 && m.excludedKnownTracks===1 && m.referenceEvents===2 && m.coverage===2/3);
+  assert.ok(m.metrics[0].tp===0 && m.metrics[1].tp===1 && m.metrics[1].fp===2 && m.metrics[1].recallIncludingMissing===.5);
+  assert.ok(m.metrics[1].signedErrors[0]===1 && m.metrics[2].unit==="bar" && m.metrics[2].tp===1);
+  assert.ok(out.metrics[0].tp===2 && m.noDropSpecificity===0);
+  assert.ok(evaluateDrops({...manifest,tracks:[c]},[evidence(c,[5])]).overall.musicalTiming.metrics===null);
+  const slower=make("f",{drops:[2.5],referenceBeatGrid:grid});
+  const slow=evaluateDrops({...manifest,tracks:[slower]},[evidence(slower,[2.75])]).overall.musicalTiming;
+  assert.ok(slow.metrics[0].tp===1 && slow.metrics[0].signedErrors[0]===.5);
+  for(const invalid of [null,{...grid,kind:"automatic"},{...grid,beatsPerBar:0},{...grid,beatsPerBar:3.5},{...grid,anchors:[]},{...grid,anchors:[{timeSec:1,beat:0},{timeSec:20,beat:40}]},{...grid,anchors:[{timeSec:0,beat:0},{timeSec:20,beat:0}]},{...grid,anchors:[{timeSec:0,beat:0},{timeSec:5,beat:10},{timeSec:4,beat:12},{timeSec:20,beat:70}]},{...grid,anchors:[{timeSec:0,beat:0},{timeSec:20,beat:1e12}]}]){
+    let rejected=false;try{evaluateDrops({...manifest,tracks:[{...a,referenceBeatGrid:invalid}]},[]);}catch{rejected=true;}
+    assert.ok(rejected,"invalid grid must fail closed");
+  }
+});
