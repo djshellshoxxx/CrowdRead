@@ -49,7 +49,8 @@ export function createAudition(host,onTreatment){
    for(const [i,x] of rendered.entries()){const u=URL.createObjectURL(new Blob([encodeWav(x.channels,attenuation)],{type:"audio/wav"}));urls.push(u);players[i].src=u;}
    const fmt=m=>(m.peakDbfs===null?"silence":m.peakDbfs.toFixed(2)+" dBFS sample peak")+"; "+m.overFullScaleSamples+" samples above full scale";
    $("metrics").textContent="A: "+fmt(original.metrics)+" | B: "+fmt(treated.metrics)+" | Shared preview gain "+(20*Math.log10(attenuation)).toFixed(2)+" dB. Values measured before preview attenuation.";
-   result.hidden=false;status.textContent="Rendered "+window.seconds.toFixed(2)+" s locally. "+(selected.hashA&&selected.hashB?"Both source SHA-256 hashes match.":"Source identity unverified for one or both files.");
+   const sourceRange=s=>s.from.toFixed(3)+"–"+s.until.toFixed(3)+" s at "+s.rate+"×";
+   result.hidden=false;status.textContent="Rendered "+window.seconds.toFixed(2)+" s locally. "+(selected.hashA&&selected.hashB?"Both source SHA-256 hashes match.":"Source identity unverified for one or both files.")+" Requested source windows (before endpoint rounding): outgoing "+sourceRange(window.sources[0])+"; incoming "+sourceRange(window.sources[1])+".";
   }catch(e){if(run===generation)discard("Audition not rendered: "+e.message);}
   finally{release();busy=false;enable();}
  });

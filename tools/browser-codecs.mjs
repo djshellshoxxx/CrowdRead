@@ -222,6 +222,90 @@ try{
   report.oggChannelBudget[codec]=message;
   await page.close();
  }
+ // Measure actual rendered cue alignment using distinct time-local markers, not
+ // a stationary sine or media.currentTime alone. All fixtures are generated.
+ const cuePage=await context.newPage();const cueErrors=[];
+ cuePage.on("pageerror",e=>cueErrors.push(e.message));
+ // Observe the exact Blob passed to the player in this test page only.
+ // CSP intentionally denies fetch (including blob URLs); do not relax it.
+ await cuePage.addInitScript(()=>{
+  const blobs=new Map(),create=URL.createObjectURL.bind(URL),revoke=URL.revokeObjectURL.bind(URL);
+  URL.createObjectURL=object=>{
+   const url=create(object);
+   if(object instanceof Blob&&object.type==="audio/wav")blobs.set(url,object);
+   return url;
+  };
+  URL.revokeObjectURL=url=>{blobs.delete(String(url));return revoke(url);};
+  Object.defineProperty(window,"__qaReadWavBlob",{value:async url=>{
+   const blob=blobs.get(url);
+   if(!blob)throw new Error("No live WAV Blob for "+url);
+   return blob.arrayBuffer();
+  }});
+ });
+ await cuePage.goto(origin+prefix);
+ const markerFile=(name,at)=>{
+  const rate=44100,n=4*rate,b=Buffer.alloc(44+2*n);
+  b.write("RIFF");b.writeUInt32LE(b.length-8,4);b.write("WAVEfmt ",8);
+  b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);
+  b.writeUInt32LE(rate,24);b.writeUInt32LE(2*rate,28);b.writeUInt16LE(2,32);
+  b.writeUInt16LE(16,34);b.write("data",36);b.writeUInt32LE(2*n,40);
+  const start=Math.round(at*rate),count=Math.round(.04*rate);
+  for(let i=0;i<count;i++)b.writeInt16LE(Math.round(10000*Math.sin(2*Math.PI*440*i/rate)),44+2*(start+i));
+  return {name,mimeType:"audio/wav",buffer:b};
+ };
+ const first=markerFile("outgoing-marker.wav",2.25),second=markerFile("incoming-marker.wav",2.5);
+ for(const file of [first,second]){
+  await cuePage.locator("#file").setInputFiles(file);
+  await cuePage.waitForFunction(()=>document.querySelector("#status").textContent.startsWith("Analysis complete"),{},{timeout:30000});
+  await cuePage.locator("#plan-add").click();
+ }
+ await cuePage.waitForFunction(()=>document.querySelector("#preview").readyState>=1);
+ await cuePage.locator("#visual-time").evaluate(el=>{el.value="1.25";el.dispatchEvent(new Event("input",{bubbles:true}));});
+ await cuePage.waitForFunction(()=>{const p=document.querySelector("#preview");return !p.seeking&&Math.abs(p.currentTime-1.25)<.05;});
+ await cuePage.locator("#preview").evaluate(el=>{el.currentTime=2.75;});
+ await cuePage.waitForFunction(()=>{const p=document.querySelector("#preview"),s=document.querySelector("#visual-time");return !p.seeking&&Math.abs(Number(s.value)-2.75)<.05;});
+ const field=async(label,value)=>{
+  const el=cuePage.getByLabel(label,{exact:true});
+  await el.fill(String(value));await el.press("Tab");
+  assert.equal(Number(await cuePage.getByLabel(label,{exact:true}).inputValue()),value);
+  assert.match(await cuePage.locator("#plan-status").innerText(),/^Updated/);
+ };
+ await field("Track 1 Cue in (s)",.5);await field("Track 1 Cue out (s)",2.5);
+ await field("Track 1 Playback rate",.5);await field("Track 2 Cue in (s)",1);
+ await field("Track 2 Playback rate",2);await field("Track 2 Incoming overlap (s)",1);
+ await cuePage.locator("#audition-offset").fill(".25");await cuePage.locator("#audition-offset").press("Tab");
+ await cuePage.locator("#audition-a").setInputFiles(first);await cuePage.locator("#audition-b").setInputFiles(second);
+ await cuePage.locator("#audition-render").click();
+ await cuePage.waitForFunction(()=>!document.querySelector("#audition-results").hidden||document.querySelector("#audition-status").textContent.startsWith("Audition not rendered"),{},{timeout:30000});
+ assert.match(await cuePage.locator("#audition-status").innerText(),/Both source SHA-256 hashes match/);
+ const measured=[];
+ for(const id of ["audition-original","audition-treated"]){
+  const result=await cuePage.locator("#"+id).evaluate(async el=>{
+   const bytes=await window.__qaReadWavBlob(el.src),v=new DataView(bytes);
+   const rate=v.getUint32(24,true),channels=v.getUint16(22,true),frames=v.getUint32(40,true)/(channels*2);
+   const runs=[];let last=-Infinity;
+   for(let i=0;i<frames;i++){
+    if(Math.abs(v.getInt16(44+i*channels*2,true))<500)continue;
+    if(i-last>rate*.012)runs.push({start:i/rate,end:i/rate});
+    else runs.at(-1).end=i/rate;
+    last=i;
+   }
+   return {rate,channels,duration:frames/rate,runs};
+  });
+  assert.equal(result.rate,44100);assert.equal(result.channels,2);
+  assert.ok(Math.abs(result.duration-.75)<=1/44100);
+  assert.equal(result.runs.length,2,JSON.stringify(result));
+  // Outgoing source 2.25 at 0.5x maps to excerpt 0.25; incoming
+  // source 2.50 at 2x maps to 0.50. Their 40 ms markers last 80/20 ms.
+  for(const [i,start,end] of [[0,.25,.33],[1,.50,.52]]){
+   assert.ok(Math.abs(result.runs[i].start-start)<.006,JSON.stringify(result));
+   assert.ok(Math.abs(result.runs[i].end-end)<.006,JSON.stringify(result));
+  }
+  measured.push({id,...result});
+ }
+ assert.deepEqual(cueErrors,[]);
+ report.measuredCueAlignment={kind:"synthetic PCM markers; not real-music or audible device latency validation",sliderSeek:true,mediaSeek:true,expectedSeconds:[.25,.50],variants:measured};
+ await cuePage.close();
  assert.deepEqual(external,[]);
  report.externalRequests=external.length;
  report.nativeFixtureGate=results.length===variants.length&&results.every(r=>r.app==="analyzed"&&r.preview==="seeked"&&r.relink==="rendered"&&!r.failure);
