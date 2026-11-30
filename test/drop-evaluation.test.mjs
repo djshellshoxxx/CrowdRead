@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {matchEvents,evaluateDrops} from "../tools/drop-evaluation.mjs";
+import {matchEvents,matchEventRanges,evaluateDrops} from "../tools/drop-evaluation.mjs";
 function runRegression(assert){
  const track=(n,extra={})=>({sha256:n.toString(16).padStart(64,"0"),recordingFamily:"r"+n,artistGroups:["a"+n],genre:"DnB",rights:"synthetic",annotationRevision:"v1",split:"test",durationSec:20,analysisSampleRateHz:22050,labelStatus:"drops",drops:[5,10],annotators:["x","y"],...extra});
  const evidence=(t,points)=>({schemaVersion:2,source:{sha256:t.sha256,durationSec:t.durationSec,analysisSampleRateHz:t.analysisSampleRateHz},defaultBaseline:{kind:"automatic-default-settings-no-manual-edits",drops:points.map(timeSec=>({timeSec,source:"candidate"}))},drops:[{timeSec:15,source:"manual"}]});
@@ -28,3 +28,35 @@ function runRegression(assert){
  }
 }
 test("held-out drop evaluation, provenance, coverage and 300 optimal-matching cases",()=>runRegression((ok,msg)=>assert.ok(ok,msg)));
+
+test("adjudicated onset ranges preserve strict point metrics and one-to-one matching",()=>{
+  const t={sha256:"b".repeat(64),recordingFamily:"r",artistGroups:["a"],genre:"DnB",rights:"synthetic",annotationRevision:"v1",split:"test",durationSec:20,analysisSampleRateHz:22050,labelStatus:"drops",drops:[10,5],dropOnsetRanges:[null,{startSec:4,endSec:6}],annotators:["x","y"]};
+  const manifest={schemaVersion:1,referenceRevision:"v1",modelCommit:"a".repeat(40),corpusKind:"synthetic",tracks:[t]};
+  const evidence={schemaVersion:2,source:{sha256:t.sha256,durationSec:20,analysisSampleRateHz:22050},defaultBaseline:{kind:"automatic-default-settings-no-manual-edits",drops:[4.1,5.8,10].map(timeSec=>({timeSec,source:"candidate"}))}};
+  const out=evaluateDrops(manifest,[evidence]).overall;
+  assert.ok(out.metrics[0].tp===1 && out.intervalMetrics[0].tp===2 && out.intervalMetrics[0].fp===1 && out.intervalMetrics[0].fn===0);
+  assert.ok(out.intervalMetrics[0].meanAbsoluteErrorSec===0 && out.rangeReferenceEvents===1 && out.scoredRangeReferenceEvents===1 && out.rangeReferenceTracks===1);
+  const missing=evaluateDrops(manifest,[]).overall;
+  assert.ok(missing.rangeReferenceEvents===1 && missing.scoredRangeReferenceEvents===0 && missing.intervalMetrics[0].recallIncludingMissing===0);
+  const legacy=evaluateDrops({...manifest,tracks:[{...t,dropOnsetRanges:undefined}]},[evidence]).overall;
+  assert.ok(legacy.intervalMetrics===null && legacy.rangeReferenceEvents===0 && legacy.metrics[0].tp===1);
+  for(const ranges of [null,[],[null,{startSec:6,endSec:7}],[null,{startSec:-1,endSec:6}],[null,{startSec:4,endSec:20}],[{startSec:5,endSec:11},{startSec:4,endSec:6}],[null,{startSec:5,endSec:5}],[null,{startSec:4,endSec:10}],[null,{startSec:"4",endSec:6}]]){
+    let rejected=false;try{evaluateDrops({...manifest,tracks:[{...t,dropOnsetRanges:ranges}]},[evidence]);}catch{rejected=true;}
+    assert.ok(rejected,"invalid range must be rejected");
+  }
+  const exact=matchEventRanges([3.75,6.25],[[4,6]],.25);
+  assert.ok(exact.tp===1 && exact.fp===1 && exact.fn===0 && Math.abs(exact.signedErrorsSec[0])===.25);
+});
+test("interval matching agrees with exhaustive cardinality and distance oracle",()=>{
+  let seed=88217; const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  for(let k=0;k<300;k++){
+    const ranges=[];let cursor=0;
+    for(let j=0,n=Math.floor(rnd()*6);j<n;j++){const lo=cursor+Math.floor(rnd()*4)/4,hi=lo+Math.floor(rnd()*5)/4;ranges.push([lo,hi]);cursor=hi+.25;}
+    const p=Array.from({length:Math.floor(rnd()*7)},()=>Math.floor(rnd()*36)/4),tol=Math.floor(rnd()*5)/4;
+    const distance=(v,[lo,hi])=>v<lo?lo-v:v>hi?v-hi:0;
+    function brute(i,used){if(i===p.length)return [0,0];let best=brute(i+1,used);
+      for(let j=0;j<ranges.length;j++)if(!(used&(1<<j))&&distance(p[i],ranges[j])<=tol){const z=brute(i+1,used|(1<<j)),c=z[0]+1,e=z[1]+distance(p[i],ranges[j]);if(c>best[0]||(c===best[0]&&e<best[1]))best=[c,e];}return best;}
+    const got=matchEventRanges(p,ranges,tol),expected=brute(0,0);
+    assert.ok(got.tp===expected[0] && Math.abs(got.signedErrorsSec.reduce((s,x)=>s+Math.abs(x),0)-expected[1])<1e-9 && got.tp+got.fp===p.length && got.tp+got.fn===ranges.length,"interval oracle "+k);
+  }
+});
