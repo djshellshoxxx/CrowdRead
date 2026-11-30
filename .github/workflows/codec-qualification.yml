@@ -1,0 +1,36 @@
+name: Native codec qualification
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['src/**','tools/browser-codecs.mjs','index.html','package.json','vite.config.ts','.github/workflows/codec-qualification.yml']
+  push:
+    branches: [main]
+    paths: ['src/**','tools/browser-codecs.mjs','index.html','package.json','vite.config.ts','.github/workflows/codec-qualification.yml']
+permissions:
+  contents: read
+jobs:
+  codecs:
+    name: codecs (${{ matrix.engine }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - run: npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.56.1
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: node tools/browser-codecs.mjs ${{ matrix.engine }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: codec-${{ matrix.engine }}
+          path: qa-artifacts/codec-*.json
+          if-no-files-found: error
