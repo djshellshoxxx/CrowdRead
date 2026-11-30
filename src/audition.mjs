@@ -1,3 +1,4 @@
+import {checkDeclaredBudget} from "./decode-budget.mjs";
 import {verifySourceBytes} from "./source-identity.mjs";
 // Bounded two-source offline audition. No audio persisted or network access.
 export const RATE=44100, MAX_WINDOW=30, MAX_FILE=128*1024*1024, MAX_SAMPLES=48e6;
@@ -51,6 +52,7 @@ export function encodeWav(channels,scale){
 export async function decodeDeck(file,expectedDuration,remaining=MAX_SAMPLES,expectedHash){
  if(!file||!finite(file.size,1,MAX_FILE))throw new RangeError("Choose a local file under 128 MiB");
  const bytes=await file.arrayBuffer();
+ checkDeclaredBudget(bytes,{outputRate:RATE,maxSeconds:720,maxChannels:2,maxSamples:remaining});
  await verifySourceBytes(bytes,expectedHash);
  const buffer=await new OfflineAudioContext(2,1,RATE).decodeAudioData(bytes);
  if(!finite(buffer.duration,.001,720)||buffer.numberOfChannels<1||buffer.numberOfChannels>2||buffer.length*buffer.numberOfChannels>remaining)throw new RangeError("Decoded audition budget exceeded (48M combined samples; mono/stereo only)");
