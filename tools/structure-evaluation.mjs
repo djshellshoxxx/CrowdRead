@@ -1,4 +1,4 @@
-import {matchEvents} from "./drop-evaluation.mjs";
+import {matchEvents, referenceGrid} from "./drop-evaluation.mjs";
 const labels=["intro","ambient-intro","build","breakdown","drop","groove","cooldown","bridge","outro","ambient-outro","unknown","ambiguous"];
 function partition(segments,duration,prediction){
   if(!Array.isArray(segments)||!segments.length||segments.length>1024)throw Error("Invalid structure partition size");
@@ -74,5 +74,24 @@ export function evaluateStructure(manifest,exports,matcher=matchEvents){
     absoluteErrors.sort((a,b)=>a-b);const n=absoluteErrors.length;
     return {toleranceSec,tp,fp,fn,precision:ratio(tp,tp+fp),recall:ratio(tp,tp+fn),f1:ratio(2*tp,2*tp+fp+fn),recallIncludingMissing:ratio(tp,referenceEvents),medianAbsoluteErrorSec:n?(absoluteErrors[(n-1)>>1]+absoluteErrors[n>>1])/2:null};
   });
-  return {schemaVersion:1,testTracks:test.length,referenceTracks:eligible.length,missingReferenceTracks:test.length-eligible.length,scoredTracks:scored.length,missingEvidenceTracks:eligible.length-scored.length,referenceKnownSeconds:counts[0],referenceUncertainSeconds:uncertainReferenceSeconds,scoredKnownSeconds:counts[1],predictedKnownSeconds:counts[2],correctSeconds:counts[3],coverage:ratio(counts[1],counts[0]),predictionCoverage:ratio(counts[2],counts[1]),accuracy:ratio(counts[3],counts[1]),accuracyIncludingMissing:ratio(counts[3],counts[0]),macroF1:ratio(byLabel.reduce((s,x)=>s+x.f1,0),byLabel.length),byLabel,confusion,boundaries:{eligibleTracks:boundaryEligible.length,excludedUncertainTracks:eligible.length-boundaryEligible.length,scoredTracks:boundaryScored.length,missingEvidenceTracks:boundaryEligible.length-boundaryScored.length,referenceEvents,metrics},limitations:["Exact time-weighted labels; no alias mapping, unknown/ambiguous reference spans excluded, unknown predictions count as abstention and errors on known reference time. Boundary metrics exclude tracks with uncertain reference spans; endpoints excluded. Metrics conditional on evidence unless explicitly including missing. No independent audio or annotator agreement established."]};
+  // Use the independently adjudicated grid, never the candidate's estimated BPM.
+  const grids=new Map(boundaryEligible.map(t=>[t.sha256,referenceGrid(t)]));
+  const musicalEligible=boundaryEligible.filter(t=>grids.get(t.sha256));
+  const musicalScored=musicalEligible.filter(t=>evidence.has(t.sha256));
+  const musicalRefs=musicalEligible.reduce((n,t)=>n+boundaries(refs.get(t.sha256),t.durationSec).length,0);
+  const musicalPairs=musicalScored.map(t=>{
+    const g=grids.get(t.sha256);
+    return {p:boundaries(evidence.get(t.sha256),t.durationSec).map(g.toBeat),r:boundaries(refs.get(t.sha256),t.durationSec).map(g.toBeat),meter:g.beatsPerBar};
+  });
+  const musicalMetrics=musicalEligible.length?[[.5,"beat"],[1,"beat"],[1,"bar"]].map(([tolerance,unit])=>{
+    let tp=0,fp=0,fn=0;const errors=[];
+    for(const {p,r,meter} of musicalPairs){
+      const scale=unit==="bar"?meter:1,z=matcher(p,r,tolerance*scale+1e-9);
+      tp+=z.tp;fp+=z.fp;fn+=z.fn;errors.push(...z.signedErrorsSec.map(x=>Math.abs(x)/scale));
+    }
+    errors.sort((a,b)=>a-b);const n=errors.length;
+    return {unit,tolerance,tp,fp,fn,precision:ratio(tp,tp+fp),recall:ratio(tp,tp+fn),f1:ratio(2*tp,2*tp+fp+fn),recallIncludingMissing:ratio(tp,musicalRefs),medianAbsoluteError:n?(errors[(n-1)>>1]+errors[n>>1])/2:null};
+  }):null;
+  const musical={eligibleTracks:musicalEligible.length,excludedMissingGridTracks:boundaryEligible.length-musicalEligible.length,scoredTracks:musicalScored.length,missingEvidenceTracks:musicalEligible.length-musicalScored.length,referenceEvents:musicalRefs,metrics:musicalMetrics};
+  return {schemaVersion:1,testTracks:test.length,referenceTracks:eligible.length,missingReferenceTracks:test.length-eligible.length,scoredTracks:scored.length,missingEvidenceTracks:eligible.length-scored.length,referenceKnownSeconds:counts[0],referenceUncertainSeconds:uncertainReferenceSeconds,scoredKnownSeconds:counts[1],predictedKnownSeconds:counts[2],correctSeconds:counts[3],coverage:ratio(counts[1],counts[0]),predictionCoverage:ratio(counts[2],counts[1]),accuracy:ratio(counts[3],counts[1]),accuracyIncludingMissing:ratio(counts[3],counts[0]),macroF1:ratio(byLabel.reduce((s,x)=>s+x.f1,0),byLabel.length),byLabel,confusion,boundaries:{eligibleTracks:boundaryEligible.length,excludedUncertainTracks:eligible.length-boundaryEligible.length,scoredTracks:boundaryScored.length,missingEvidenceTracks:boundaryEligible.length-boundaryScored.length,referenceEvents,metrics,musical},limitations:["Exact time-weighted labels; no alias mapping, unknown/ambiguous reference spans excluded, unknown predictions count as abstention and errors on known reference time. Boundary metrics exclude tracks with uncertain reference spans; endpoints excluded. Metrics conditional on evidence unless explicitly including missing. Musical boundaries use independent fixed-meter beat maps only; missing grids excluded. No independent audio or annotator agreement established."]};
 }
