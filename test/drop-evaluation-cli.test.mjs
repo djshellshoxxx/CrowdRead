@@ -57,3 +57,18 @@ test("CLI receipts bind exact manifest and evidence bytes and enforce freeze",()
     assert.match(run("--manifest-sha256",digest(real),m,e).stderr,/byte budget/);
   } finally {rmSync(dir,{recursive:true,force:true});}
 });
+
+test("frozen CLI evaluates only automatic default structure partitions",()=>{
+  const dir=mkdtempSync(join(tmpdir(),"cr-full-structure-"));
+  try{
+    const m=join(dir,"manifest.json"),e=join(dir,"export.json");
+    const track={sha256:"b".repeat(64),recordingFamily:"r",artistGroups:["a"],genre:"DnB",rights:"synthetic",annotationRevision:"v1",split:"test",durationSec:10,analysisSampleRateHz:22050,labelStatus:"drops",drops:[4],annotators:["x","y"],referenceStructure:{revision:"s1",annotators:["x","y"],segments:[{start:0,end:4,label:"intro"},{start:4,end:10,label:"drop"}]}};
+    const manifest={schemaVersion:1,referenceRevision:"v1",modelCommit:"a".repeat(40),corpusKind:"synthetic",tracks:[track]};
+    const data={schemaVersion:2,source:{sha256:track.sha256,durationSec:10,analysisSampleRateHz:22050},segments:track.referenceStructure.segments,defaultBaseline:{kind:"automatic-default-settings-no-manual-edits",drops:[{timeSec:4,source:"candidate"}],segments:[{start:0,end:5,label:"intro",source:"candidate"},{start:5,end:10,label:"drop",source:"candidate"}]}};
+    const raw=JSON.stringify(manifest);writeFileSync(m,raw);writeFileSync(e,JSON.stringify(data));
+    const run=()=>spawnSync(process.execPath,[cli,"--manifest-sha256",digest(raw),m,e],{encoding:"utf8"});
+    const ok=run();assert.equal(ok.status,0,ok.stderr);const z=JSON.parse(ok.stdout);assert.equal(z.overall.metrics[0].tp,1);assert.equal(z.structure.accuracy,.9);assert.equal(z.structure.boundaries.metrics[2].tp,1);assert(!ok.stdout.includes(dir));
+    data.defaultBaseline.segments[0].source="manual";writeFileSync(e,JSON.stringify(data));assert.match(run().stderr,/partition/);
+    delete data.defaultBaseline.segments;writeFileSync(e,JSON.stringify(data));const missing=run();assert.equal(missing.status,0,missing.stderr);assert.equal(JSON.parse(missing.stdout).structure.scoredTracks,0);
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
