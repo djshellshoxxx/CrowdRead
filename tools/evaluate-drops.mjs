@@ -2,6 +2,7 @@ import {closeSync, constants, fstatSync, openSync, readSync, statSync} from "nod
 import {createHash} from "node:crypto";
 import {evaluateDrops} from "./drop-evaluation.mjs";
 import {pilotPreflight} from "./pilot-preflight.mjs";
+import {evaluateStructure} from "./structure-evaluation.mjs";
 
 const MAX_FILE = 64 * 1024 * 1024;
 const MAX_TOTAL = 256 * 1024 * 1024;
@@ -51,6 +52,8 @@ if (expected !== null && expected !== manifest.sha256)
 if (preflight) {
   if (paths.length) throw new Error("Pilot preflight accepts only a manifest, never predictions");
   const report = pilotPreflight(manifest.value);
+  // Validate optional full structure annotations before opening predictions.
+  evaluateStructure(manifest.value, []);
   console.log(JSON.stringify({...report, manifestSha256:manifest.sha256, manifestByteLength:manifest.byteLength},null,2));
   if (!report.declaredReady) process.exitCode = 2;
 } else {
@@ -64,10 +67,12 @@ for (const path of paths) {
   const v = file.value;
   // Keep only fields used for scoring, not potentially large feature arrays.
   evidence.push({schemaVersion:v?.schemaVersion, buildRevision:v?.buildRevision, source:v?.source,
-    defaultBaseline:{kind:v?.defaultBaseline?.kind,drops:v?.defaultBaseline?.drops}});
+    defaultBaseline:{kind:v?.defaultBaseline?.kind,drops:v?.defaultBaseline?.drops,segments:v?.defaultBaseline?.segments}});
   receipts.push({sourceSha256:v?.source?.sha256, exportSha256:file.sha256, byteLength:file.byteLength});
 }
 const report = evaluateDrops(manifest.value, evidence);
+const structure = evaluateStructure(manifest.value, evidence);
+if (structure !== null) report.structure = structure;
 receipts.sort((a,b) => a.sourceSha256.localeCompare(b.sourceSha256));
 report.inputReceipt = {
   schemaVersion: 1,
