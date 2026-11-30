@@ -111,7 +111,7 @@ try{
        check();
       });
      };
-     await wait(()=>el.error||(el.readyState>=1&&Number.isFinite(el.duration)),["loadedmetadata","durationchange","loadeddata","error"],15000);
+     await wait(()=>document.querySelector("#preview-status").textContent.startsWith("Local preview unavailable")||(el.readyState>=1&&Number.isFinite(el.duration)),["loadedmetadata","durationchange","loadeddata","error"],20000);
      const state=()=>({readyState:el.readyState,networkState:el.networkState,errorCode:el.error?.code??null,elapsedMs:Math.round(performance.now()-started)});
      if(el.error||el.readyState<1||!Number.isFinite(el.duration))return {error:el.error?.message|| (el.error?"media error":"metadata timeout"),...state()};
      el.currentTime=1.5;
@@ -119,7 +119,7 @@ try{
      if(el.error)return {error:el.error.message||"media error during seek",...state()};
      return {duration:el.duration,time:el.currentTime,seeking:el.seeking,...state()};
     });
-    item.preview=preview.error?(preview.errorCode===4?"unsupported":"failed"):"seeked";item.previewEvidence=preview;
+    item.preview=preview.error?(preview.errorCode===4?"unsupported":"failed"):"seeked";item.previewEvidence=preview;item.previewSource=await page.locator("#preview-status").innerText();
     if(!preview.error){assert.ok(Math.abs(preview.duration-4)<.15);assert.ok(Math.abs(preview.time-1.5)<.15&&!preview.seeking);}
     await page.locator("#plan-add").click();await page.locator("#plan-add").click();
     const overlap=page.getByLabel("Track 2 Incoming overlap (s)",{exact:true});await overlap.fill("1");await overlap.press("Tab");
@@ -173,6 +173,23 @@ try{
   }catch(e){item.failure=String(e);process.exitCode=1;}
   finally{await page.close();}
  }
+ // Force only the original File object URL to fail; the app must recover
+ // with its actual locally generated WAV and still seek the native player.
+ const fallback=await context.newPage();await fallback.goto(origin+prefix);
+ await fallback.evaluate(()=>{
+  const create=URL.createObjectURL.bind(URL);
+  URL.createObjectURL=value=>create(value instanceof File?new Blob(["invalid media"],{type:"audio/wav"}):value);
+ });
+ const fixture=await readFile(path.join(fixtures,"wav16.wav"));
+ await fallback.locator("#file").setInputFiles({name:"wav16.wav",mimeType:"audio/wav",buffer:fixture});
+ await fallback.waitForFunction(()=>document.querySelector("#status").textContent.startsWith("Analysis complete")&&document.querySelector("#preview-status").textContent.startsWith("Compatibility preview")&&document.querySelector("#preview").readyState>=1,{},{timeout:30000});
+ await fallback.locator("#preview").evaluate(el=>{el.currentTime=1.5;});
+ await fallback.waitForFunction(()=>{const el=document.querySelector("#preview");return !el.seeking&&Math.abs(el.currentTime-1.5)<.15;});
+ report.forcedCompatibilityPreview=await fallback.locator("#preview-status").innerText();
+ await fallback.locator("#cancel").click();
+ assert.equal(await fallback.locator("#preview").getAttribute("src"),null);
+ assert.equal(await fallback.locator("#preview-status").innerText(),"");
+ await fallback.close();
  const bad=await context.newPage();await bad.goto(origin+prefix);
  await bad.locator("#file").setInputFiles({name:"bad.mp3",mimeType:"audio/mpeg",buffer:Buffer.from("not an audio file")});
  await bad.waitForFunction(()=>document.querySelector("#status").textContent.startsWith("Unable to analyse file"),{},{timeout:30000});

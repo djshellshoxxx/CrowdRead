@@ -42,7 +42,7 @@ async function load(file:File){
     if(!Number.isFinite(buffer.duration)||buffer.duration<=0||buffer.duration>MAX_SECONDS||buffer.numberOfChannels>8||buffer.length*buffer.numberOfChannels>MAX_DECODED)throw new Error(en.limit);
     const channels=Array.from({length:buffer.numberOfChannels},(_,ch)=>buffer.getChannelData(ch).slice());
     duration.textContent="Duration "+Math.floor(buffer.duration/60)+":"+String(Math.floor(buffer.duration%60)).padStart(2,"0")+" • "+buffer.sampleRate+" Hz analysis • "+buffer.numberOfChannels+" channels • Header hint: "+hint;
-    visuals.setMedia(file);
+    visuals.setMedia(file,buffer);
     const local=new Worker(new URL("./analysis.worker.ts",import.meta.url),{type:"module"});worker=local;
     const finish=()=>{local.terminate();if(worker===local)worker=undefined;};
     local.onmessage=(event:MessageEvent<Reply>)=>{
