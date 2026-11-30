@@ -23,3 +23,17 @@ test('rejects malformed mappings, duplicate hashes and unexpected sources',async
   await assert.rejects(verifySourceFiles([h],{[h]:null},'.'),/mapping/);
   await assert.rejects(verifySourceFiles([],{},'.'),/hash/);
 });
+test('CLI binds manifest bytes and distinguishes missing evidence from invalid input',async()=>{
+  const {spawnSync}=await import('node:child_process'),{fileURLToPath}=await import('node:url');
+  const dir=await mkdtemp(join(tmpdir(),'cr-source-cli-'));
+  try{
+    const h=digest('fixture'),manifest=join(dir,'manifest.json'),mapping=join(dir,'map.json');
+    const raw=JSON.stringify({tracks:[{sha256:h}]})+'\n';
+    await writeFile(manifest,raw);await writeFile(join(dir,'a'),'fixture');await writeFile(mapping,JSON.stringify({[h]:'a'}));
+    const cli=fileURLToPath(new URL('../tools/pilot-source-files.mjs',import.meta.url));
+    const run=()=>spawnSync(process.execPath,[cli,manifest,mapping],{encoding:'utf8'});
+    const ok=run();assert.equal(ok.status,0,ok.stderr);assert.equal(JSON.parse(ok.stdout).manifestSha256,digest(raw));assert(!ok.stdout.includes(dir));
+    await writeFile(mapping,'{}');const missing=run();assert.equal(missing.status,2);assert.equal(JSON.parse(missing.stdout).rows[0].status,'unmapped');
+    await writeFile(mapping,'bad');const invalid=run();assert.equal(invalid.status,1);assert.equal(invalid.stdout,'');assert(!invalid.stderr.includes(dir));
+  }finally{await rm(dir,{recursive:true,force:true});}
+});
