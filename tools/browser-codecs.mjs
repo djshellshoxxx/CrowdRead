@@ -226,6 +226,22 @@ try{
  // a stationary sine or media.currentTime alone. All fixtures are generated.
  const cuePage=await context.newPage();const cueErrors=[];
  cuePage.on("pageerror",e=>cueErrors.push(e.message));
+ // Observe the exact Blob passed to the player in this test page only.
+ // CSP intentionally denies fetch (including blob URLs); do not relax it.
+ await cuePage.addInitScript(()=>{
+  const blobs=new Map(),create=URL.createObjectURL.bind(URL),revoke=URL.revokeObjectURL.bind(URL);
+  URL.createObjectURL=object=>{
+   const url=create(object);
+   if(object instanceof Blob&&object.type==="audio/wav")blobs.set(url,object);
+   return url;
+  };
+  URL.revokeObjectURL=url=>{blobs.delete(String(url));return revoke(url);};
+  Object.defineProperty(window,"__qaReadWavBlob",{value:async url=>{
+   const blob=blobs.get(url);
+   if(!blob)throw new Error("No live WAV Blob for "+url);
+   return blob.arrayBuffer();
+  }});
+ });
  await cuePage.goto(origin+prefix);
  const markerFile=(name,at)=>{
   const rate=44100,n=4*rate,b=Buffer.alloc(44+2*n);
@@ -265,7 +281,7 @@ try{
  const measured=[];
  for(const id of ["audition-original","audition-treated"]){
   const result=await cuePage.locator("#"+id).evaluate(async el=>{
-   const bytes=await (await fetch(el.src)).arrayBuffer(),v=new DataView(bytes);
+   const bytes=await window.__qaReadWavBlob(el.src),v=new DataView(bytes);
    const rate=v.getUint32(24,true),channels=v.getUint16(22,true),frames=v.getUint32(40,true)/(channels*2);
    const runs=[];let last=-Infinity;
    for(let i=0;i<frames;i++){
