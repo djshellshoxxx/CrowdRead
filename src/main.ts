@@ -1,3 +1,4 @@
+import {checkDeclaredBudget} from "./decode-budget.mjs";
 import {inspectAudioHeader,formatHint,conversionGuidance} from "./audio-format.mjs";
 import {sourceHash} from "./source-identity.mjs";
 import type { Reply, Request } from "./analysis.worker";
@@ -28,6 +29,7 @@ async function load(file:File){
     const bytes=await file.arrayBuffer();
     if(run!==epoch)return;
     hint=formatHint(inspectAudioHeader(bytes));
+    checkDeclaredBudget(bytes,{outputRate:22050,maxSeconds:MAX_SECONDS,maxChannels:8,maxSamples:MAX_DECODED});
     const hash=await sourceHash(bytes);
     if(run!==epoch)return;
     decodeAttempted=true;
