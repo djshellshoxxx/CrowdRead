@@ -24,3 +24,24 @@ test("short decoded duration leaves unknown tail instead of stretching labels",(
   const z=evaluateStructure(f.manifest,f.exports);assert(Math.abs(z.predictedKnownSeconds-9.99)<1e-9);assert(Math.abs(z.correctSeconds-5.99)<1e-9);
   assert.equal(z.boundaries.metrics[2].fp,0);
 });
+
+test("structure musical boundaries use variable-tempo adjudicated coordinates and meter",()=>{
+  const f=fixture(),a=f.manifest.tracks[0];
+  a.referenceBeatGrid={kind:"independent-adjudicated",beatsPerBar:3,anchors:[{timeSec:0,beat:-2},{timeSec:4,beat:2},{timeSec:10,beat:14}]};
+  const z=evaluateStructure(f.manifest,f.exports),m=z.boundaries.musical;
+  assert.equal(m.eligibleTracks,1);assert.equal(m.scoredTracks,1);assert.equal(m.referenceEvents,1);
+  assert.equal(m.metrics[0].tp,0);assert.equal(m.metrics[1].tp,0);
+  assert.equal(m.metrics[2].tp,1);assert.equal(m.metrics[2].fp,1);
+  assert.equal(m.metrics[2].medianAbsoluteError,2/3);
+  assert.equal(z.boundaries.metrics[2].tp,1);
+  a.referenceBeatGrid.beatsPerBar=1;assert.equal(evaluateStructure(f.manifest,f.exports).boundaries.musical.metrics[2].tp,0);
+});
+test("structure musical boundaries report missing grid and missing evidence separately",()=>{
+  const f=fixture(),a=f.manifest.tracks[0];
+  assert.equal(evaluateStructure(f.manifest,f.exports).boundaries.musical.metrics,null);
+  assert.equal(evaluateStructure(f.manifest,f.exports).boundaries.musical.excludedMissingGridTracks,1);
+  a.referenceBeatGrid={kind:"independent-adjudicated",beatsPerBar:4,anchors:[{timeSec:0,beat:0},{timeSec:10,beat:20}]};
+  const m=evaluateStructure(f.manifest,[]).boundaries.musical;
+  assert.equal(m.missingEvidenceTracks,1);assert.equal(m.metrics[2].recall,null);assert.equal(m.metrics[2].recallIncludingMissing,0);
+  a.referenceBeatGrid.anchors[1].timeSec=9;assert.throws(()=>evaluateStructure(f.manifest,f.exports),/cover full source/);
+});
