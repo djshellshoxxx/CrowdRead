@@ -1,19 +1,37 @@
-// Local-only, point-reference held-out drop evaluation. No audio or network access.
+// Local-only held-out drop evaluation. No audio or network access.
 function matchEvents(predicted, reference, tolerance) {
-  const p=[...predicted].sort((a,b)=>a-b), r=[...reference].sort((a,b)=>a-b);
+  return matchEventRanges(predicted,reference.map(t=>[t,t]),tolerance);
+}
+// Ordered, disjoint reference ranges; signed error is distance to the nearest accepted boundary.
+function matchEventRanges(predicted, reference, tolerance) {
+  const p=[...predicted].sort((a,b)=>a-b), r=[...reference].sort((a,b)=>a[0]-b[0]);
+  const signedDistance=(v,[lo,hi])=>v<lo?v-lo:v>hi?v-hi:0;
   const n=p.length,m=r.length,w=m+1, counts=new Uint16Array((n+1)*w), costs=new Float64Array((n+1)*w), steps=new Uint8Array((n+1)*w);
   for(let i=1;i<=n;i++)for(let j=1;j<=m;j++){
     const k=i*w+j, up=k-w,left=k-1,diag=up-1;
     let count=counts[up],cost=costs[up],step=1;
     const better=(c,e)=>c>count||(c===count&&e<cost);
     if(better(counts[left],costs[left])){count=counts[left];cost=costs[left];step=2;}
-    const error=Math.abs(p[i-1]-r[j-1]);
+    const error=Math.abs(signedDistance(p[i-1],r[j-1]));
     if(error<=tolerance&&better(counts[diag]+1,costs[diag]+error)){count=counts[diag]+1;cost=costs[diag]+error;step=3;}
     counts[k]=count;costs[k]=cost;steps[k]=step;
   }
   const errors=[];let i=n,j=m;
-  while(i&&j){const s=steps[i*w+j];if(s===3){errors.push(p[i-1]-r[j-1]);i--;j--;}else if(s===1)i--;else j--;}
+  while(i&&j){const s=steps[i*w+j];if(s===3){errors.push(signedDistance(p[i-1],r[j-1]));i--;j--;}else if(s===1)i--;else j--;}
   return {tp:errors.length,fp:n-errors.length,fn:m-errors.length,signedErrorsSec:errors.reverse()};
+}
+function acceptedRanges(t) {
+  const ranges=t.dropOnsetRanges;
+  if(ranges===undefined)return t.drops.map(p=>[p,p]);
+  if(!Array.isArray(ranges)||ranges.length!==t.drops.length)throw Error("Invalid reference onset ranges");
+  const result=t.drops.map((p,i)=>{
+    const x=ranges[i];
+    if(x===null)return [p,p];
+    if(!x||!Number.isFinite(x.startSec)||!Number.isFinite(x.endSec)||x.startSec<0||x.endSec>=t.durationSec||x.startSec>=x.endSec||x.startSec>p||x.endSec<p)throw Error("Invalid reference onset range");
+    return [x.startSec,x.endSec];
+  }).sort((a,b)=>a[0]-b[0]);
+  for(let i=1;i<result.length;i++)if(result[i-1][1]>=result[i][0])throw Error("Overlapping reference onset ranges");
+  return result;
 }
 function evaluateDrops(manifest, exports) {
   const fail=message=>{throw new Error(message);};
@@ -23,11 +41,12 @@ function evaluateDrops(manifest, exports) {
   const unique=a=>new Set(a).size===a.length;
   const tolerances=[.25,.5,1,2];
   if(manifest?.schemaVersion!==1||!nonempty(manifest.referenceRevision)||!(/^[a-f0-9]{40}$/.test(manifest.modelCommit??""))||!["synthetic","real-audio"].includes(manifest.corpusKind)||!Array.isArray(manifest.tracks)||manifest.tracks.length>10000||!manifest.tracks.length||!Array.isArray(exports)||exports.length>manifest.tracks.length)fail("Invalid manifest or evidence bundle");
-  const tracks=new Map(),families=new Map(),artists=new Map();
+  const tracks=new Map(),families=new Map(),artists=new Map(),rangesByTrack=new Map();
   for(const t of manifest.tracks){
     if(!t||!hash(t.sha256)||tracks.has(t.sha256)||!nonempty(t.recordingFamily)||!Array.isArray(t.artistGroups)||!t.artistGroups.length||!t.artistGroups.every(nonempty)||!unique(t.artistGroups)||!nonempty(t.genre)||!nonempty(t.rights)||!nonempty(t.annotationRevision)||!["train","dev","test"].includes(t.split)||!Number.isFinite(t.durationSec)||t.durationSec<=0||!Number.isInteger(t.analysisSampleRateHz)||t.analysisSampleRateHz<=0||!["drops","no-drop","unknown"].includes(t.labelStatus)||!validTimes(t.drops,t.durationSec)||!unique(t.drops)||(t.labelStatus==="drops")!==(t.drops.length>0))fail("Invalid or duplicate reference track");
     if(t.split==="test"&&t.labelStatus!=="unknown"&&(!Array.isArray(t.annotators)||t.annotators.length<2||!t.annotators.every(nonempty)||!unique(t.annotators)))fail("Test labels require two distinct annotator identifiers");
     for(const [map,keys] of [[families,[t.recordingFamily]],[artists,t.artistGroups]])for(const key of keys){if(map.has(key)&&map.get(key)!==t.split)fail("Recording/artist split leakage: "+key);map.set(key,t.split);}
+    rangesByTrack.set(t.sha256,acceptedRanges(t));
     tracks.set(t.sha256,t);
   }
   const evidence=new Map();
@@ -39,15 +58,18 @@ function evaluateDrops(manifest, exports) {
   const ratio=(a,b)=>b?a/b:null;
   function summarize(list){
     const known=list.filter(t=>t.labelStatus!=="unknown"), scored=known.filter(t=>evidence.has(t.sha256)), noDrop=scored.filter(t=>t.labelStatus==="no-drop"),refs=known.reduce((s,t)=>s+t.drops.length,0),scoredRefs=scored.reduce((s,t)=>s+t.drops.length,0);
-    return {testTracks:list.length,knownTracks:known.length,unknownTracks:list.length-known.length,missingEvidenceTracks:list.filter(t=>!evidence.has(t.sha256)).length,scoredTracks:scored.length,coverage:ratio(scored.length,known.length),referenceEvents:refs,scoredReferenceEvents:scoredRefs,noDropTracks:known.filter(t=>t.labelStatus==="no-drop").length,scoredNoDropTracks:noDrop.length,noDropSpecificity:ratio(noDrop.filter(t=>!evidence.get(t.sha256).length).length,noDrop.length),metrics:tolerances.map(toleranceSec=>{
+    const rangeCount=t=>t.dropOnsetRanges?.filter(x=>x!==null).length??0;
+    const rangeReferenceEvents=known.reduce((s,t)=>s+rangeCount(t),0);
+    const metrics=useRanges=>tolerances.map(toleranceSec=>{
       let tp=0,fp=0,fn=0;const signedErrorsSec=[];
-      for(const t of scored){const z=matchEvents(evidence.get(t.sha256),t.drops,toleranceSec);tp+=z.tp;fp+=z.fp;fn+=z.fn;signedErrorsSec.push(...z.signedErrorsSec);}
+      for(const t of scored){const z=useRanges?matchEventRanges(evidence.get(t.sha256),rangesByTrack.get(t.sha256),toleranceSec):matchEvents(evidence.get(t.sha256),t.drops,toleranceSec);tp+=z.tp;fp+=z.fp;fn+=z.fn;signedErrorsSec.push(...z.signedErrorsSec);}
       return {toleranceSec,tp,fp,fn,precision:ratio(tp,tp+fp),recall:ratio(tp,tp+fn),f1:ratio(2*tp,2*tp+fp+fn),recallIncludingMissing:ratio(tp,refs),falsePositivesPerScoredTrack:ratio(fp,scored.length),signedErrorsSec,meanAbsoluteErrorSec:ratio(signedErrorsSec.reduce((s,x)=>s+Math.abs(x),0),tp),noPredictionBaseline:{tp:0,fp:0,fn:scoredRefs,recall:ratio(0,scoredRefs)}};
-    })};
+    });
+    return {testTracks:list.length,knownTracks:known.length,unknownTracks:list.length-known.length,missingEvidenceTracks:list.filter(t=>!evidence.has(t.sha256)).length,scoredTracks:scored.length,coverage:ratio(scored.length,known.length),referenceEvents:refs,scoredReferenceEvents:scoredRefs,noDropTracks:known.filter(t=>t.labelStatus==="no-drop").length,scoredNoDropTracks:noDrop.length,noDropSpecificity:ratio(noDrop.filter(t=>!evidence.get(t.sha256).length).length,noDrop.length),metrics:metrics(false),rangeReferenceEvents,scoredRangeReferenceEvents:scored.reduce((s,t)=>s+rangeCount(t),0),rangeReferenceTracks:known.filter(t=>rangeCount(t)>0).length,intervalMetrics:rangeReferenceEvents?metrics(true):null};
   }
   const test=manifest.tracks.filter(t=>t.split==="test");
   if(!test.length)fail("No test tracks in manifest");
   const genres=[...new Set(test.map(t=>t.genre))].sort();
-  return {schemaVersion:1,corpusKind:manifest.corpusKind,referenceRevision:manifest.referenceRevision,declaredModelCommit:manifest.modelCommit,method:"maximum-cardinality one-to-one point matching, minimum total absolute timing error; no manual edits",limitations:["Model commit and reference rights/annotator independence are operator declarations, not cryptographically authenticated.","Missing evidence is abstention; no-drop specificity is conditional on available evidence.","Point references only; no beat/bar tolerances, confidence intervals, or crowd-response inference."],overall:summarize(test),byGenre:genres.map(genre=>({genre,...summarize(test.filter(t=>t.genre===genre))}))};
+  return {schemaVersion:1,corpusKind:manifest.corpusKind,referenceRevision:manifest.referenceRevision,declaredModelCommit:manifest.modelCommit,method:"maximum-cardinality one-to-one point matching, minimum total absolute timing error; no manual edits",limitations:["Model commit and reference rights/annotator independence are operator declarations, not cryptographically authenticated.","Missing evidence is abstention; no-drop specificity is conditional on available evidence.","Interval metrics use preregistered accepted ranges where supplied and point fallback elsewhere; errors are signed distances to accepted ranges. No beat/bar tolerances, confidence intervals, or crowd-response inference."],overall:summarize(test),byGenre:genres.map(genre=>({genre,...summarize(test.filter(t=>t.genre===genre))}))};
 }
-export {matchEvents,evaluateDrops};
+export {matchEvents,matchEventRanges,evaluateDrops};
