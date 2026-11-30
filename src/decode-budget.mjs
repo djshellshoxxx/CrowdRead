@@ -33,8 +33,52 @@ export function declaredAudioSize(bytes){
  }
  return null;
 }
+// Ogg identification packets declare channels but not total decoded duration.
+// Inspect only a complete first BOS packet within the existing bounded header
+// window. No claim about later chained streams, CRCs or native allocations.
+function declaredOggChannels(bytes,codec){
+ const n=Math.min(bytes.byteLength,HEADER_LIMIT),v=new DataView(bytes,0,n);
+ if(n<28||v.getUint8(4)!==0||v.getUint8(5)!==2||v.getUint32(18,true)!==0)return null;
+ const segments=v.getUint8(26),p=27+segments;
+ if(!segments||p>n)return null;
+ let len=0,complete=false,pageBytes=0;
+ for(let i=27;i<p;i++){
+  const lace=v.getUint8(i);pageBytes+=lace;
+  if(!complete){len+=lace;complete=lace<255;}
+ }
+ if(!complete||p+pageBytes>n)return null;
+ if(codec==="Vorbis"){
+  if(len!==30||v.getUint32(p+7,true)!==0||!v.getUint32(p+12,true))return null;
+  const blocks=v.getUint8(p+28),small=blocks&15,large=blocks>>4;
+  if(small<6||large>13||small>large||v.getUint8(p+29)!==1)return null;
+  return v.getUint8(p+11)||null;
+ }
+ if(codec==="Opus"){
+  if(len<19||v.getUint8(p+8)!==1)return null;
+  const channels=v.getUint8(p+9),family=v.getUint8(p+18);
+  if(!channels)return null;
+  if(family===0)return len===19&&channels<=2?channels:null;
+  if(family!==1&&family!==255)return null;
+  if((family===1&&channels>8)||len!==21+channels)return null;
+  const streams=v.getUint8(p+19),coupled=v.getUint8(p+20),decoded=streams+coupled;
+  if(!streams||coupled>streams||decoded>255)return null;
+  for(let i=0;i<channels;i++){
+   const map=v.getUint8(p+21+i);
+   if(map!==255&&map>=decoded)return null;
+  }
+  return channels;
+ }
+ return null;
+}
+
 export function checkDeclaredBudget(bytes,{outputRate,maxSeconds,maxChannels,maxSamples}){
  if(![outputRate,maxSeconds,maxChannels,maxSamples].every(x=>Number.isFinite(x)&&x>=0)||!outputRate||!maxSeconds||!maxChannels)throw new RangeError("Invalid decode budget");
+ const hint=inspectAudioHeader(bytes);
+ if(hint.container==="Ogg"&&hint.codec){
+  const channels=declaredOggChannels(bytes,hint.codec);
+  if(channels!==null&&channels>maxChannels)
+   throw new RangeError("Declared Ogg audio exceeds the pre-decode channel budget.");
+ }
  const info=declaredAudioSize(bytes);
  if(!info)return;
  // One output sample per channel of slack for resampling endpoint rounding.

@@ -4,6 +4,7 @@ import fme from "../docs/research/FME24_TEMPORAL_BASELINE.json";
 import deam from "../docs/research/DEAM_STATIC_AUDIT.json";
 import raveform from "../docs/research/RAVEFORM_AGGREGATE.json";
 import { createSetPlanner } from "./set-planner.js";
+import { encodeSourcePreview } from "./source-preview.mjs";
 
 const $ = id => document.getElementById(id);
 function chartColors(){
@@ -51,7 +52,7 @@ export function createVisuals(){
   window.addEventListener("crowdread:theme",()=>{COLORS=chartColors();draw();});
   let analysis=null,legacy=null,mediaUrl=null,trackName="",time=0,raf=0,lastDraw=0;
   const feedback=[];
-  let viewGeneration=0,trackToken=0;
+  let viewGeneration=0,trackToken=0,disposePreview=()=>{};
   function readout(){
     const f=analysis?frameAt(analysis.frames,time):null;
     $("time-readout").textContent=formatTime(time)+" / "+formatTime(analysis?.duration??0);
@@ -144,13 +145,39 @@ export function createVisuals(){
   record.addEventListener("click",()=>{if(!analysis||feedback.length>=1000)return;feedback.push({trackToken,trackName,timeSec:time,activation:Number(rating.value),note:note.value.slice(0,240),kind:"subjective-self-report"});note.value="";showFeedback();});
   clear.addEventListener("click",()=>{if(!feedback.length)return;if(confirm("Clear all local session observations?")){feedback.length=0;showFeedback();}});
   exportButton.addEventListener("click",()=>{if(!feedback.length)return;const blob=new Blob([JSON.stringify({schemaVersion:1,kind:"subjective-listening-observations",analysisVersion:"pcm-overview-v1",observations:feedback.map(({trackToken,...f})=>f)},null,2)],{type:"application/json"});const url=URL.createObjectURL(blob),a=node("a");a.href=url;a.download="crowdread-observations.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
-  function clearMedia(){stopAnimation();audio.pause();audio.removeAttribute("src");audio.load();audio.hidden=true;if(mediaUrl)URL.revokeObjectURL(mediaUrl);mediaUrl=null;}
+  function clearMedia(){disposePreview();disposePreview=()=>{};stopAnimation();audio.pause();audio.removeAttribute("src");audio.load();audio.hidden=true;if(mediaUrl)URL.revokeObjectURL(mediaUrl);mediaUrl=null;$("preview-status").textContent="";}
   const planner=createSetPlanner();
   evidence();changeMode();readout();
   return {
     reset(){planner.clearCurrent();analysis=null;legacy=null;time=0;trackName="";trackToken++;scrub.disabled=true;scrub.max="0";record.disabled=true;clearMedia();tbody.replaceChildren();readout();changeMode();},
     setWave(peaks){legacy=peaks;draw();},
     setOverview(overview,name,hash){planner.setCurrent(overview,name,hash);analysis=overview;trackName=name;scrub.max=String(overview.duration);scrub.disabled=false;record.disabled=false;readout();changeMode();},
-    setMedia(file){clearMedia();mediaUrl=URL.createObjectURL(file);audio.hidden=false;audio.src=mediaUrl;audio.load();}
+    setMedia(file,buffer){
+      clearMedia();
+      const status=$("preview-status");
+      let active=true,pending=buffer,attempted=false,timer;
+      const stopTimer=()=>{clearTimeout(timer);timer=undefined;};
+      const finish=()=>{pending=null;stopTimer();};
+      const ready=()=>{if(!active||audio.readyState<1||audio.error||!Number.isFinite(audio.duration))return;
+        finish();if(!attempted)status.textContent="Original local source preview.";};
+      const fail=()=>{
+        if(!active)return;
+        if(attempted||!pending){finish();status.textContent="Local preview unavailable; analysis remains available.";return;}
+        attempted=true;stopTimer();
+        try{
+          const {bytes,scale}=encodeSourcePreview(pending);finish();
+          const replacement=URL.createObjectURL(new Blob([bytes],{type:"audio/wav"})),previous=mediaUrl;
+          mediaUrl=replacement;audio.src=replacement;audio.load();if(previous)URL.revokeObjectURL(previous);
+          status.textContent="Compatibility preview: local 22.05 kHz PCM16 from decoded analysis audio; not original fidelity."+(scale<1?" Peaks uniformly attenuated.":"");
+          timer=setTimeout(()=>{if(active&&audio.readyState<1)fail();},8000);
+        }catch{finish();status.textContent="Local preview unavailable; analysis remains available.";}
+      };
+      const onError=()=>{if(audio.error)fail();};
+      audio.addEventListener("loadedmetadata",ready);audio.addEventListener("error",onError);
+      disposePreview=()=>{active=false;finish();audio.removeEventListener("loadedmetadata",ready);audio.removeEventListener("error",onError);};
+      status.textContent="Loading local preview…";
+      mediaUrl=URL.createObjectURL(file);audio.hidden=false;audio.src=mediaUrl;audio.load();
+      timer=setTimeout(()=>{if(audio.readyState>=1)ready();else fail();},8000);
+    }
   };
 }

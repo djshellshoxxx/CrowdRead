@@ -38,3 +38,52 @@ test("truncated, inconsistent and unknown headers fall through safely",()=>{
  for(const fixture of [wav(),flac(48000,2,48000)])for(let i=0;i<fixture.byteLength;i++)assert.doesNotThrow(()=>checkDeclaredBudget(fixture.slice(0,i),budget));
  let x=7;for(let i=0;i<500;i++){const bytes=new Uint8Array(i%90);for(let j=0;j<bytes.length;j++){x=(Math.imul(x,1664525)+1013904223)>>>0;bytes[j]=x>>>24;}assert.doesNotThrow(()=>checkDeclaredBudget(bytes.buffer,budget));}
 });
+
+function ogg(codec,channels,family=0){
+ const len=codec==="Vorbis"?30:family===0?19:21+channels;
+ const b=new ArrayBuffer(28+len),v=new DataView(b),p=28;
+ const put=(i,s)=>{for(let j=0;j<s.length;j++)v.setUint8(i+j,s.charCodeAt(j));};
+ put(0,"OggS");v.setUint8(5,2);v.setUint8(26,1);v.setUint8(27,len);
+ if(codec==="Vorbis"){
+  v.setUint8(p,1);put(p+1,"vorbis");v.setUint8(p+11,channels);
+  v.setUint32(p+12,48000,true);v.setUint8(p+28,0xb8);v.setUint8(p+29,1);
+ }else{
+  put(p,"OpusHead");v.setUint8(p+8,1);v.setUint8(p+9,channels);v.setUint8(p+18,family);
+  if(family){v.setUint8(p+19,channels);for(let i=0;i<channels;i++)v.setUint8(p+21+i,i);}
+ }
+ return b;
+}
+test("Ogg identification packets enforce declared channels without inventing duration",()=>{
+ for(const [codec,ch,family] of [["Vorbis",9,0],["Opus",9,255]]){
+  const b=ogg(codec,ch,family);
+  assert.throws(()=>checkDeclaredBudget(b,budget),/Declared Ogg.*channel budget/);
+  assert.equal(declaredAudioSize(b),null);
+  checkDeclaredBudget(b,{...budget,maxChannels:9});
+ }
+ for(const b of [ogg("Vorbis",2),ogg("Opus",2),ogg("Opus",8,1)])checkDeclaredBudget(b,budget);
+});
+test("Ogg audition rejects declared excess before native decoder or hash",async()=>{
+ for(const b of [ogg("Vorbis",3),ogg("Opus",3,255)])
+  await assert.rejects(decodeDeck({size:b.byteLength,arrayBuffer:async()=>b},1,48e6),/Declared Ogg.*channel budget/);
+});
+test("Ogg truncated or inconsistent identification falls through without a false channel rejection",()=>{
+ for(const b of [ogg("Vorbis",9),ogg("Opus",9,255)]){
+  for(let i=0;i<b.byteLength;i++)assert.doesNotThrow(()=>checkDeclaredBudget(b.slice(0,i),budget));
+  const mutations=[[4,1],[5,3],[18,1],[27,255]];
+  for(const [p,value] of mutations){const c=b.slice(0);new Uint8Array(c)[p]=value;checkDeclaredBudget(c,budget);}
+ }
+ for(const [codec,p,value,family] of [["Vorbis",29,0,0],["Vorbis",28,0x55,0],["Opus",8,0,255],["Opus",19,0,255],["Opus",21,254,255]]){
+  const b=ogg(codec,9,family);new Uint8Array(b)[28+p]=value;checkDeclaredBudget(b,budget);
+ }
+ checkDeclaredBudget(ogg("Opus",9,0),budget);
+ checkDeclaredBudget(ogg("Opus",9,1),budget);
+});
+test("bounded Ogg header mutation stress never throws a DataView bounds error",()=>{
+ let seed=73;
+ for(let i=0;i<500;i++){
+  const b=ogg(i%2?"Opus":"Vorbis",9,i%2?255:0),a=new Uint8Array(b);
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;const p=seed%a.length;
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;a[p]=seed>>>24;
+  try{checkDeclaredBudget(b,budget);}catch(e){assert.match(e.message,/Declared Ogg.*channel budget/);}
+ }
+});
