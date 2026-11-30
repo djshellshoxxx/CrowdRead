@@ -1,5 +1,6 @@
 // Synthetic codec qualification. No external runtime requests.
 import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
 import {spawnSync} from "node:child_process";
 import {createReadStream} from "node:fs";
 import {mkdtemp,mkdir,readFile,writeFile,rm,stat} from "node:fs/promises";
@@ -230,9 +231,15 @@ try{
  // CSP intentionally denies fetch (including blob URLs); do not relax it.
  await cuePage.addInitScript(()=>{
   const blobs=new Map(),create=URL.createObjectURL.bind(URL),revoke=URL.revokeObjectURL.bind(URL);
+  let structureBlob=null;
+  Object.defineProperty(window,"__qaReadStructureBlob",{value:async()=>{
+   if(!structureBlob)throw new Error("No structure JSON export observed");
+   const blob=structureBlob;structureBlob=null;return blob.text();
+  }});
   URL.createObjectURL=object=>{
    const url=create(object);
    if(object instanceof Blob&&object.type==="audio/wav")blobs.set(url,object);
+   if(object instanceof Blob&&object.type==="application/json")structureBlob=object;
    return url;
   };
   URL.revokeObjectURL=url=>{blobs.delete(String(url));return revoke(url);};
@@ -257,8 +264,24 @@ try{
  for(const file of [first,second]){
   await cuePage.locator("#file").setInputFiles(file);
   await cuePage.waitForFunction(()=>document.querySelector("#status").textContent.startsWith("Analysis complete"),{},{timeout:30000});
+  if(file===second){
+   await cuePage.locator("#structure-time").evaluate(el=>{el.value="1";el.dispatchEvent(new Event("input",{bubbles:true}));});
+   await cuePage.locator("#structure-add").click();
+  }
+  await cuePage.locator("#structure-export").click();
+  const evidence=JSON.parse(await cuePage.evaluate(()=>window.__qaReadStructureBlob()));
+  assert.equal(evidence.schemaVersion,2);
+  assert.deepEqual(evidence.source,{sha256:createHash("sha256").update(file.buffer).digest("hex"),analysisSampleRateHz:22050,durationSec:4});
+  assert.equal(evidence.defaultBaseline.kind,"automatic-default-settings-no-manual-edits");
+  assert.ok(evidence.defaultBaseline.drops.every(d=>d.source==="candidate"));
+  assert.deepEqual(evidence.manualDrops,file===second?[1]:[]);
+  if(file===second)assert.ok(evidence.drops.some(d=>d.source==="manual"&&d.timeSec===1));
+  else assert.deepEqual(evidence.drops,evidence.defaultBaseline.drops);
+  assert.ok(!JSON.stringify(evidence).includes(file.name));
+  await cuePage.locator("#structure-reset").click();
   await cuePage.locator("#plan-add").click();
  }
+ report.structureEvidenceExport={sourceHash:true,sourceReplacement:true,manualSeparatedFromDefault:true,noFilename:true};
  await cuePage.waitForFunction(()=>document.querySelector("#preview").readyState>=1);
  await cuePage.locator("#visual-time").evaluate(el=>{el.value="1.25";el.dispatchEvent(new Event("input",{bubbles:true}));});
  await cuePage.waitForFunction(()=>{const p=document.querySelector("#preview");return !p.seeking&&Math.abs(p.currentTime-1.25)<.05;});
