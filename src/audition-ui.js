@@ -34,8 +34,8 @@ export function createAudition(host,onTreatment){
   let release;
   try{release=acquireAudioJob();}catch(e){status.textContent=e.message;return;}
   const run=generation+1;busy=true;
-  try{discard("Decoding local sources…");}catch(e){release();busy=false;enable();throw e;}
   try{
+   discard("Decoding local sources…");
    const window=auditionWindow(selected.a,selected.b,offset.valueAsNumber),treatment=readTreatment();
    const one=await decodeDeck(first,selected.durationA,MAX_SAMPLES,selected.hashA);if(run!==generation)return;
    const two=await decodeDeck(second,selected.durationB,MAX_SAMPLES-one.length*one.numberOfChannels,selected.hashB);if(run!==generation)return;
