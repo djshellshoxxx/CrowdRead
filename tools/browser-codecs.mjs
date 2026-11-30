@@ -188,7 +188,24 @@ try{
  report.predecodeBudget=await oversized.locator("#status").innerText();
  assert.match(report.predecodeBudget,/Declared FLAC audio exceeds the pre-decode/);
  assert.doesNotMatch(report.predecodeBudget,/offline audio editor/);
- await oversized.close();assert.deepEqual(external,[]);
+ await oversized.close();
+ // Header-only synthetic Ogg declarations exercise the guard, not codec support.
+ report.oggChannelBudget={};
+ for(const codec of ["Vorbis","Opus"]){
+  const p=28,len=30,b=Buffer.alloc(p+len);
+  b.write("OggS");b[5]=2;b[26]=1;b[27]=len;
+  if(codec==="Vorbis"){b[p]=1;b.write("vorbis",p+1);b[p+11]=9;b.writeUInt32LE(48000,p+12);b[p+28]=0xb8;b[p+29]=1;}
+  else{b.write("OpusHead",p);b[p+8]=1;b[p+9]=9;b[p+18]=255;b[p+19]=9;for(let i=0;i<9;i++)b[p+21+i]=i;}
+  const page=await context.newPage();await page.goto(origin+prefix);
+  await page.locator("#file").setInputFiles({name:"oversized.ogg",mimeType:"audio/ogg",buffer:b});
+  await page.waitForFunction(()=>document.querySelector("#status").textContent.startsWith("Unable to analyse file"),{},{timeout:30000});
+  const message=await page.locator("#status").innerText();
+  assert.match(message,/Declared Ogg audio exceeds the pre-decode channel budget/);
+  assert.doesNotMatch(message,/offline audio editor/);
+  report.oggChannelBudget[codec]=message;
+  await page.close();
+ }
+ assert.deepEqual(external,[]);
  report.externalRequests=external.length;
  report.nativeFixtureGate=results.length===variants.length&&results.every(r=>r.app==="analyzed"&&r.preview==="seeked"&&r.relink==="rendered"&&!r.failure);
  console.log(JSON.stringify(report,null,2));
