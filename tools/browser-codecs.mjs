@@ -98,13 +98,28 @@ try{
     item.headerHint=await page.locator("#duration").innerText();
     assert.ok(item.headerHint.includes("Header hint: "+expectedHint),id+" "+item.headerHint);
     const preview=await page.locator("#preview").evaluate(async el=>{
-     if(el.readyState<1&&!el.error)await new Promise(resolve=>{const timer=setTimeout(resolve,5000);for(const event of ["loadedmetadata","error"])el.addEventListener(event,()=>{clearTimeout(timer);resolve();},{once:true});});
-     if(el.error||!Number.isFinite(el.duration))return {error:el.error?.message||"metadata unavailable"};
+     const started=performance.now();
+     // Slow metadata is not proof of an unsupported codec. Keep the mandatory
+     // playback gate, but distinguish media errors from bounded wait timeouts.
+     const wait=async(predicate,events,ms)=>{
+      if(predicate())return;
+      await new Promise(resolve=>{
+       const done=()=>{clearTimeout(timer);for(const event of events)el.removeEventListener(event,check);resolve();};
+       const check=()=>{if(predicate())done();};
+       const timer=setTimeout(done,ms);
+       for(const event of events)el.addEventListener(event,check);
+       check();
+      });
+     };
+     await wait(()=>el.error||(el.readyState>=1&&Number.isFinite(el.duration)),["loadedmetadata","durationchange","loadeddata","error"],15000);
+     const state=()=>({readyState:el.readyState,networkState:el.networkState,errorCode:el.error?.code??null,elapsedMs:Math.round(performance.now()-started)});
+     if(el.error||el.readyState<1||!Number.isFinite(el.duration))return {error:el.error?.message|| (el.error?"media error":"metadata timeout"),...state()};
      el.currentTime=1.5;
-     if(el.seeking)await new Promise(resolve=>{const timer=setTimeout(resolve,5000);el.addEventListener("seeked",()=>{clearTimeout(timer);resolve();},{once:true});});
-     return {duration:el.duration,time:el.currentTime,seeking:el.seeking};
+     await wait(()=>el.error||!el.seeking,["seeked","error"],10000);
+     if(el.error)return {error:el.error.message||"media error during seek",...state()};
+     return {duration:el.duration,time:el.currentTime,seeking:el.seeking,...state()};
     });
-    item.preview=preview.error?"unsupported":"seeked";item.previewEvidence=preview;
+    item.preview=preview.error?(preview.errorCode===4?"unsupported":"failed"):"seeked";item.previewEvidence=preview;
     if(!preview.error){assert.ok(Math.abs(preview.duration-4)<.15);assert.ok(Math.abs(preview.time-1.5)<.15&&!preview.seeking);}
     await page.locator("#plan-add").click();await page.locator("#plan-add").click();
     const overlap=page.getByLabel("Track 2 Incoming overlap (s)",{exact:true});await overlap.fill("1");await overlap.press("Tab");
@@ -114,6 +129,45 @@ try{
     const status=await page.locator("#audition-status").innerText();item.relinkEvidence=status;
     if(probe[44100].error){assert.match(status,/^Audition not rendered/);item.relink="unsupported-reported";}
     else{assert.match(status,/Both source SHA-256 hashes match/);assert.ok(await page.locator("#audition-results").isVisible());item.relink="rendered";}
+    if(id==="wav16"){
+     // Deterministically hold the next file read, without replacing native decoding.
+     const hold=()=>page.evaluate(()=>{
+      const original=File.prototype.arrayBuffer;
+      window.__heldAudioRead=false;
+      File.prototype.arrayBuffer=function(){
+       const file=this;File.prototype.arrayBuffer=original;
+       return new Promise((resolve,reject)=>{
+        window.__heldAudioRead=true;
+        window.__releaseAudioRead=()=>original.call(file).then(resolve,reject);
+       });
+      };
+     });
+     const held=()=>page.waitForFunction(()=>window.__heldAudioRead===true);
+     const release=()=>page.evaluate(()=>{window.__releaseAudioRead();});
+     const blocked=/Another local audio job is still running/;
+     await hold();await page.locator("#file").setInputFiles(file);await held();
+     await page.locator("#audition-render").click();
+     assert.match(await page.locator("#audition-status").innerText(),blocked);
+     await page.locator("#cancel").click();
+     await page.locator("#audition-render").click();
+     assert.match(await page.locator("#audition-status").innerText(),blocked);
+     await release();await page.waitForFunction(()=>!document.querySelector("#file").disabled);
+     await page.locator("#audition-render").click();
+     await page.waitForFunction(()=>!document.querySelector("#audition-results").hidden&&document.querySelector("#audition-status").textContent.startsWith("Rendered"));
+     await hold();await page.locator("#audition-render").click();await held();
+     await page.locator("#file").setInputFiles(file);
+     await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Another local audio job"));
+     assert.match(await page.locator("#status").innerText(),blocked);
+     await page.locator("#audition-clear").click();
+     await page.locator("#retry-analysis").click();
+     assert.match(await page.locator("#status").innerText(),blocked);
+     await page.locator("#audition-a").setInputFiles(file);await page.locator("#audition-b").setInputFiles(file);
+     assert.ok(await page.locator("#audition-render").isDisabled());
+     await release();await page.waitForFunction(()=>!document.querySelector("#audition-render").disabled);
+     await page.locator("#retry-analysis").click();
+     await page.waitForFunction(()=>document.querySelector("#status").textContent.startsWith("Analysis complete"));
+     item.sharedJobLease="both directions, cancellation retention, retry recovery";
+    }
    }
    assert.deepEqual(errors,[]);
   }catch(e){item.failure=String(e);process.exitCode=1;}

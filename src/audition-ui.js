@@ -1,3 +1,4 @@
+import {acquireAudioJob} from "./audio-job-gate.mjs";
 import {compareRenderedSpectra} from "./rendered-spectrum.mjs";
 import {treatmentFor,cleanTreatment} from "./transition-treatment.mjs";
 import {auditionWindow,decodeDeck,renderAudition,neutral,sharedAttenuation,encodeWav,MAX_SAMPLES} from "./audition.mjs";
@@ -30,8 +31,11 @@ export function createAudition(host,onTreatment){
   if(busy||!a.files?.[0]||!b.files?.[0])return;
   const selected=pairs[Number(pair.value)];if(!selected)return;
   const first=a.files[0],second=b.files[0];
-  discard("Decoding local sources…");const run=generation;busy=true;enable();
+  let release;
+  try{release=acquireAudioJob();}catch(e){status.textContent=e.message;return;}
+  const run=generation+1;busy=true;
   try{
+   discard("Decoding local sources…");
    const window=auditionWindow(selected.a,selected.b,offset.valueAsNumber),treatment=readTreatment();
    const one=await decodeDeck(first,selected.durationA,MAX_SAMPLES,selected.hashA);if(run!==generation)return;
    const two=await decodeDeck(second,selected.durationB,MAX_SAMPLES-one.length*one.numberOfChannels,selected.hashB);if(run!==generation)return;
@@ -47,7 +51,7 @@ export function createAudition(host,onTreatment){
    $("metrics").textContent="A: "+fmt(original.metrics)+" | B: "+fmt(treated.metrics)+" | Shared preview gain "+(20*Math.log10(attenuation)).toFixed(2)+" dB. Values measured before preview attenuation.";
    result.hidden=false;status.textContent="Rendered "+window.seconds.toFixed(2)+" s locally. "+(selected.hashA&&selected.hashB?"Both source SHA-256 hashes match.":"Source identity unverified for one or both files.");
   }catch(e){if(run===generation)discard("Audition not rendered: "+e.message);}
-  finally{busy=false;enable();}
+  finally{release();busy=false;enable();}
  });
  return {update(plan,assets,treatments){
   const prior=selectedPair();saved=treatments;

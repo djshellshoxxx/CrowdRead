@@ -1,3 +1,4 @@
+import {acquireAudioJob} from "./audio-job-gate.mjs";
 import {checkDeclaredBudget} from "./decode-budget.mjs";
 import {inspectAudioHeader,formatHint,conversionGuidance} from "./audio-format.mjs";
 import {sourceHash} from "./source-identity.mjs";
@@ -24,7 +25,9 @@ async function load(file:File){
   lastFile=file;workspace.setStage("decoding",file.name);
   cancel.disabled=false;input.disabled=true;decoding=true;status.textContent=en.decoding(file.name);
   let hint="Unidentified format", decodeAttempted=false, decoded=false;
+  let release:(()=>void)|undefined;
   try {
+    release=acquireAudioJob();
     const offline=new OfflineAudioContext(1,1,22050);
     const bytes=await file.arrayBuffer();
     if(run!==epoch)return;
@@ -58,7 +61,7 @@ async function load(file:File){
     status.textContent=en.analyzing;workspace.setStage("features");const message:Request={channels,sampleRate:buffer.sampleRate};local.postMessage(message,channels.map(ch=>ch.buffer as ArrayBuffer));
   } catch(e) {
     if(run===epoch){worker?.terminate();worker=undefined;visuals.reset();techniques.reset();structurePanel.reset();duration.textContent=en.duration;status.textContent=en.unable((e instanceof Error?e.message:en.unsupported)+(decodeAttempted&&!decoded?" • Header hint: "+hint+". "+conversionGuidance:""));workspace.setStage("failed");retry.disabled=false;}
-  } finally {decoding=false;input.disabled=false;}
+  } finally {release?.();decoding=false;input.disabled=false;}
 }
 input.addEventListener("change",()=>{const file=input.files?.[0];if(file&&!decoding)void load(file);});
 window.addEventListener("pagehide",()=>reset());
