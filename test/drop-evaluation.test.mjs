@@ -82,3 +82,28 @@ test("independent musical grids score variable tempo, meter and explicit missing
     assert.ok(rejected,"invalid grid must fail closed");
   }
 });
+
+test("cluster bootstrap connects recording families and collaborating artists, retains missing evidence and abstains on sparse or degenerate data",()=>{
+  const make=(i,extra={})=>({sha256:i.toString(16).padStart(64,"0"),recordingFamily:"r"+i,artistGroups:["a"+i],genre:"DnB",rights:"synthetic",annotationRevision:"v1",split:"test",durationSec:20,analysisSampleRateHz:22050,labelStatus:"drops",drops:[5],annotators:["x","y"],...extra});
+  const tracks=Array.from({length:16},(_,i)=>make(i+1));
+  tracks[1].recordingFamily=tracks[0].recordingFamily;
+  tracks[2].artistGroups=["a2","a3"];
+  tracks[3].artistGroups=["a3","a4"];
+  tracks[3].labelStatus="unknown"; tracks[3].drops=[];
+  tracks[4].artistGroups=["a4","a5"];
+  const manifest={schemaVersion:1,referenceRevision:"v1",modelCommit:"a".repeat(40),corpusKind:"synthetic",tracks};
+  const ev=(t,points)=>({schemaVersion:2,source:{sha256:t.sha256,durationSec:20,analysisSampleRateHz:22050},defaultBaseline:{kind:"automatic-default-settings-no-manual-edits",drops:points.map(timeSec=>({timeSec,source:"candidate"}))}});
+  const evidence=tracks.slice(0,15).filter(t=>t.labelStatus!=="unknown").map((t,i)=>ev(t,i%2?[5]:[9]));
+  const result=evaluateDrops(manifest,evidence);
+  const u=result.uncertainty;
+  assert.equal(u.clusters,12); assert.equal(u.knownTracks,15); assert.equal(u.resamples,1000);
+  assert.equal(u.metrics.recallIncludingMissing.estimate,result.overall.metrics[2].recallIncludingMissing);
+  assert.equal(u.metrics.coverage.estimate,14/15);
+  assert.ok(u.metrics.recall.lower>=0 && u.metrics.recall.upper<=1 && u.metrics.recall.lower<u.metrics.recall.upper);
+  assert.deepEqual(u,evaluateDrops({...manifest,tracks:[...tracks].reverse()},[...evidence].reverse()).uncertainty);
+  assert.equal(u.metrics.noDropSpecificity.status,"undefined");
+  const sparse=evaluateDrops({...manifest,tracks:tracks.slice(0,5)},evidence.slice(0,4)).uncertainty;
+  assert.equal(sparse.clusters,1); assert.equal(sparse.metrics.recall.status,"insufficient-clusters"); assert.equal(sparse.metrics.recall.lower,null);
+  const perfect=evaluateDrops(manifest,tracks.filter(t=>t.labelStatus!=="unknown").map(t=>ev(t,[5]))).uncertainty;
+  assert.equal(perfect.metrics.recall.estimate,1); assert.equal(perfect.metrics.recall.status,"degenerate"); assert.equal(perfect.metrics.recall.lower,null);
+});
