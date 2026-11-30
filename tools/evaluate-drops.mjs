@@ -1,6 +1,7 @@
 import {closeSync, constants, fstatSync, openSync, readSync, statSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {evaluateDrops} from "./drop-evaluation.mjs";
+import {pilotPreflight} from "./pilot-preflight.mjs";
 
 const MAX_FILE = 64 * 1024 * 1024;
 const MAX_TOTAL = 256 * 1024 * 1024;
@@ -32,6 +33,8 @@ function readBoundedJson(path, limit) {
 }
 
 const args = process.argv.slice(2);
+const preflight = args[0] === "--pilot-preflight";
+if (preflight) args.shift();
 let expected = null;
 if (args[0] === "--manifest-sha256") {
   args.shift();
@@ -45,6 +48,12 @@ if (!manifestPath || args.some(x => x.startsWith("--")) || paths.length > MAX_EX
 const manifest = readBoundedJson(manifestPath, MAX_FILE);
 if (expected !== null && expected !== manifest.sha256)
   throw new Error("Frozen manifest SHA-256 mismatch");
+if (preflight) {
+  if (paths.length) throw new Error("Pilot preflight accepts only a manifest, never predictions");
+  const report = pilotPreflight(manifest.value);
+  console.log(JSON.stringify({...report, manifestSha256:manifest.sha256, manifestByteLength:manifest.byteLength},null,2));
+  if (!report.declaredReady) process.exitCode = 2;
+} else {
 if (manifest.value?.corpusKind === "real-audio" && expected === null)
   throw new Error("Real-audio evaluation requires a preregistered --manifest-sha256");
 let remaining = MAX_TOTAL - manifest.byteLength;
@@ -70,3 +79,5 @@ report.inputReceipt = {
   limitation: "Exact input-byte fingerprints; not a timestamp, signature, or proof of model build, rights, or annotator independence."
 };
 console.log(JSON.stringify(report,null,2));
+
+}
