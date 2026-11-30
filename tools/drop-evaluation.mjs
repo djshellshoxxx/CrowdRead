@@ -1,0 +1,53 @@
+// Local-only, point-reference held-out drop evaluation. No audio or network access.
+function matchEvents(predicted, reference, tolerance) {
+  const p=[...predicted].sort((a,b)=>a-b), r=[...reference].sort((a,b)=>a-b);
+  const n=p.length,m=r.length,w=m+1, counts=new Uint16Array((n+1)*w), costs=new Float64Array((n+1)*w), steps=new Uint8Array((n+1)*w);
+  for(let i=1;i<=n;i++)for(let j=1;j<=m;j++){
+    const k=i*w+j, up=k-w,left=k-1,diag=up-1;
+    let count=counts[up],cost=costs[up],step=1;
+    const better=(c,e)=>c>count||(c===count&&e<cost);
+    if(better(counts[left],costs[left])){count=counts[left];cost=costs[left];step=2;}
+    const error=Math.abs(p[i-1]-r[j-1]);
+    if(error<=tolerance&&better(counts[diag]+1,costs[diag]+error)){count=counts[diag]+1;cost=costs[diag]+error;step=3;}
+    counts[k]=count;costs[k]=cost;steps[k]=step;
+  }
+  const errors=[];let i=n,j=m;
+  while(i&&j){const s=steps[i*w+j];if(s===3){errors.push(p[i-1]-r[j-1]);i--;j--;}else if(s===1)i--;else j--;}
+  return {tp:errors.length,fp:n-errors.length,fn:m-errors.length,signedErrorsSec:errors.reverse()};
+}
+function evaluateDrops(manifest, exports) {
+  const fail=message=>{throw new Error(message);};
+  const nonempty=v=>typeof v==="string"&&v.trim().length>0&&v.length<=512;
+  const hash=v=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
+  const validTimes=(a,d)=>Array.isArray(a)&&a.length<=512&&a.every(t=>typeof t==="number"&&Number.isFinite(t)&&t>=0&&t<d);
+  const unique=a=>new Set(a).size===a.length;
+  const tolerances=[.25,.5,1,2];
+  if(manifest?.schemaVersion!==1||!nonempty(manifest.referenceRevision)||!(/^[a-f0-9]{40}$/.test(manifest.modelCommit??""))||!["synthetic","real-audio"].includes(manifest.corpusKind)||!Array.isArray(manifest.tracks)||manifest.tracks.length>10000||!manifest.tracks.length||!Array.isArray(exports)||exports.length>manifest.tracks.length)fail("Invalid manifest or evidence bundle");
+  const tracks=new Map(),families=new Map(),artists=new Map();
+  for(const t of manifest.tracks){
+    if(!t||!hash(t.sha256)||tracks.has(t.sha256)||!nonempty(t.recordingFamily)||!Array.isArray(t.artistGroups)||!t.artistGroups.length||!t.artistGroups.every(nonempty)||!unique(t.artistGroups)||!nonempty(t.genre)||!nonempty(t.rights)||!nonempty(t.annotationRevision)||!["train","dev","test"].includes(t.split)||!Number.isFinite(t.durationSec)||t.durationSec<=0||!Number.isInteger(t.analysisSampleRateHz)||t.analysisSampleRateHz<=0||!["drops","no-drop","unknown"].includes(t.labelStatus)||!validTimes(t.drops,t.durationSec)||!unique(t.drops)||(t.labelStatus==="drops")!==(t.drops.length>0))fail("Invalid or duplicate reference track");
+    if(t.split==="test"&&t.labelStatus!=="unknown"&&(!Array.isArray(t.annotators)||t.annotators.length<2||!t.annotators.every(nonempty)||!unique(t.annotators)))fail("Test labels require two distinct annotator identifiers");
+    for(const [map,keys] of [[families,[t.recordingFamily]],[artists,t.artistGroups]])for(const key of keys){if(map.has(key)&&map.get(key)!==t.split)fail("Recording/artist split leakage: "+key);map.set(key,t.split);}
+    tracks.set(t.sha256,t);
+  }
+  const evidence=new Map();
+  for(const e of exports){
+    const s=e?.source,t=tracks.get(s?.sha256),b=e?.defaultBaseline;
+    if(e?.schemaVersion!==2||!t||t.split!=="test"||evidence.has(t.sha256)||!Number.isFinite(s.durationSec)||Math.abs(s.durationSec-t.durationSec)>.02||s.analysisSampleRateHz!==t.analysisSampleRateHz||b?.kind!=="automatic-default-settings-no-manual-edits"||!Array.isArray(b.drops)||b.drops.length>512||!b.drops.every(d=>d?.source==="candidate")||!validTimes(b.drops.map(d=>d.timeSec),t.durationSec))fail("Invalid, duplicate or mismatched test evidence");
+    evidence.set(t.sha256,b.drops.map(d=>d.timeSec));
+  }
+  const ratio=(a,b)=>b?a/b:null;
+  function summarize(list){
+    const known=list.filter(t=>t.labelStatus!=="unknown"), scored=known.filter(t=>evidence.has(t.sha256)), noDrop=scored.filter(t=>t.labelStatus==="no-drop"),refs=known.reduce((s,t)=>s+t.drops.length,0),scoredRefs=scored.reduce((s,t)=>s+t.drops.length,0);
+    return {testTracks:list.length,knownTracks:known.length,unknownTracks:list.length-known.length,missingEvidenceTracks:list.filter(t=>!evidence.has(t.sha256)).length,scoredTracks:scored.length,coverage:ratio(scored.length,known.length),referenceEvents:refs,scoredReferenceEvents:scoredRefs,noDropTracks:known.filter(t=>t.labelStatus==="no-drop").length,scoredNoDropTracks:noDrop.length,noDropSpecificity:ratio(noDrop.filter(t=>!evidence.get(t.sha256).length).length,noDrop.length),metrics:tolerances.map(toleranceSec=>{
+      let tp=0,fp=0,fn=0;const signedErrorsSec=[];
+      for(const t of scored){const z=matchEvents(evidence.get(t.sha256),t.drops,toleranceSec);tp+=z.tp;fp+=z.fp;fn+=z.fn;signedErrorsSec.push(...z.signedErrorsSec);}
+      return {toleranceSec,tp,fp,fn,precision:ratio(tp,tp+fp),recall:ratio(tp,tp+fn),f1:ratio(2*tp,2*tp+fp+fn),recallIncludingMissing:ratio(tp,refs),falsePositivesPerScoredTrack:ratio(fp,scored.length),signedErrorsSec,meanAbsoluteErrorSec:ratio(signedErrorsSec.reduce((s,x)=>s+Math.abs(x),0),tp),noPredictionBaseline:{tp:0,fp:0,fn:scoredRefs,recall:ratio(0,scoredRefs)}};
+    })};
+  }
+  const test=manifest.tracks.filter(t=>t.split==="test");
+  if(!test.length)fail("No test tracks in manifest");
+  const genres=[...new Set(test.map(t=>t.genre))].sort();
+  return {schemaVersion:1,corpusKind:manifest.corpusKind,referenceRevision:manifest.referenceRevision,declaredModelCommit:manifest.modelCommit,method:"maximum-cardinality one-to-one point matching, minimum total absolute timing error; no manual edits",limitations:["Model commit and reference rights/annotator independence are operator declarations, not cryptographically authenticated.","Missing evidence is abstention; no-drop specificity is conditional on available evidence.","Point references only; no beat/bar tolerances, confidence intervals, or crowd-response inference."],overall:summarize(test),byGenre:genres.map(genre=>({genre,...summarize(test.filter(t=>t.genre===genre))}))};
+}
+export {matchEvents,evaluateDrops};
