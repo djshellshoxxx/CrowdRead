@@ -33,6 +33,28 @@ function acceptedRanges(t) {
   for(let i=1;i<result.length;i++)if(result[i-1][1]>=result[i][0])throw Error("Overlapping reference onset ranges");
   return result;
 }
+// Independent beat-coordinate map, covering the full source including fractional endpoint beats.
+function referenceGrid(t) {
+  const g=t.referenceBeatGrid;
+  if(g===undefined)return null;
+  if(!g||g.kind!=="independent-adjudicated"||!Number.isInteger(g.beatsPerBar)||g.beatsPerBar<1||g.beatsPerBar>32||!Array.isArray(g.anchors)||g.anchors.length<2||g.anchors.length>10000)throw Error("Invalid reference beat grid");
+  const a=g.anchors;
+  for(let i=0;i<a.length;i++){
+    const x=a[i];
+    if(!x||!Number.isFinite(x.timeSec)||!Number.isFinite(x.beat)||Math.abs(x.beat)>1e7||x.timeSec<0||x.timeSec>t.durationSec)throw Error("Invalid reference beat anchor");
+    if(i){
+      const ds=x.timeSec-a[i-1].timeSec, db=x.beat-a[i-1].beat;
+      if(ds<=0||db<=0||ds/db<.1||ds/db>4)throw Error("Invalid reference beat progression");
+    }
+  }
+  if(a[0].timeSec!==0||a[a.length-1].timeSec!==t.durationSec)throw Error("Reference beat grid must cover full source");
+  return {beatsPerBar:g.beatsPerBar,toBeat(time){
+    let lo=0,hi=a.length-1;
+    while(hi-lo>1){const mid=(lo+hi)>>1;if(a[mid].timeSec<=time)lo=mid;else hi=mid;}
+    const x=a[lo],y=a[hi];
+    return x.beat+(time-x.timeSec)/(y.timeSec-x.timeSec)*(y.beat-x.beat)-a[0].beat;
+  }};
+}
 function evaluateDrops(manifest, exports) {
   const fail=message=>{throw new Error(message);};
   const nonempty=v=>typeof v==="string"&&v.trim().length>0&&v.length<=512;
@@ -41,12 +63,13 @@ function evaluateDrops(manifest, exports) {
   const unique=a=>new Set(a).size===a.length;
   const tolerances=[.25,.5,1,2];
   if(manifest?.schemaVersion!==1||!nonempty(manifest.referenceRevision)||!(/^[a-f0-9]{40}$/.test(manifest.modelCommit??""))||!["synthetic","real-audio"].includes(manifest.corpusKind)||!Array.isArray(manifest.tracks)||manifest.tracks.length>10000||!manifest.tracks.length||!Array.isArray(exports)||exports.length>manifest.tracks.length)fail("Invalid manifest or evidence bundle");
-  const tracks=new Map(),families=new Map(),artists=new Map(),rangesByTrack=new Map();
+  const tracks=new Map(),families=new Map(),artists=new Map(),rangesByTrack=new Map(),grids=new Map();
   for(const t of manifest.tracks){
     if(!t||!hash(t.sha256)||tracks.has(t.sha256)||!nonempty(t.recordingFamily)||!Array.isArray(t.artistGroups)||!t.artistGroups.length||!t.artistGroups.every(nonempty)||!unique(t.artistGroups)||!nonempty(t.genre)||!nonempty(t.rights)||!nonempty(t.annotationRevision)||!["train","dev","test"].includes(t.split)||!Number.isFinite(t.durationSec)||t.durationSec<=0||!Number.isInteger(t.analysisSampleRateHz)||t.analysisSampleRateHz<=0||!["drops","no-drop","unknown"].includes(t.labelStatus)||!validTimes(t.drops,t.durationSec)||!unique(t.drops)||(t.labelStatus==="drops")!==(t.drops.length>0))fail("Invalid or duplicate reference track");
     if(t.split==="test"&&t.labelStatus!=="unknown"&&(!Array.isArray(t.annotators)||t.annotators.length<2||!t.annotators.every(nonempty)||!unique(t.annotators)))fail("Test labels require two distinct annotator identifiers");
     for(const [map,keys] of [[families,[t.recordingFamily]],[artists,t.artistGroups]])for(const key of keys){if(map.has(key)&&map.get(key)!==t.split)fail("Recording/artist split leakage: "+key);map.set(key,t.split);}
     rangesByTrack.set(t.sha256,acceptedRanges(t));
+    grids.set(t.sha256,referenceGrid(t));
     tracks.set(t.sha256,t);
   }
   const evidence=new Map();
@@ -56,6 +79,25 @@ function evaluateDrops(manifest, exports) {
     evidence.set(t.sha256,b.drops.map(d=>d.timeSec));
   }
   const ratio=(a,b)=>b?a/b:null;
+  function summarizeMusical(known){
+    const eligible=known.filter(t=>grids.get(t.sha256)),scored=eligible.filter(t=>evidence.has(t.sha256));
+    const refs=eligible.reduce((s,t)=>s+t.drops.length,0), scoredRefs=scored.reduce((s,t)=>s+t.drops.length,0);
+    const negatives=scored.filter(t=>t.labelStatus==="no-drop");
+    const coordinates=scored.map(t=>{
+      const g=grids.get(t.sha256);
+      return {p:evidence.get(t.sha256).map(g.toBeat),r:t.drops.map(g.toBeat),meter:g.beatsPerBar};
+    });
+    const metrics=eligible.length?[[.5,"beat"],[1,"beat"],[1,"bar"]].map(([tolerance,unit])=>{
+      let tp=0,fp=0,fn=0;const signedErrors=[];
+      for(const {p,r,meter} of coordinates){
+        const scale=unit==="bar"?meter:1;
+        const z=matchEvents(p,r,tolerance*scale+1e-9);
+        tp+=z.tp;fp+=z.fp;fn+=z.fn; signedErrors.push(...z.signedErrorsSec.map(x=>x/scale));
+      }
+      return {unit,tolerance,tp,fp,fn,precision:ratio(tp,tp+fp),recall:ratio(tp,tp+fn),f1:ratio(2*tp,2*tp+fp+fn),recallIncludingMissing:ratio(tp,refs),falsePositivesPerScoredTrack:ratio(fp,scored.length),signedErrors,meanAbsoluteError:ratio(signedErrors.reduce((s,x)=>s+Math.abs(x),0),tp),noPredictionBaseline:{tp:0,fp:0,fn:scoredRefs,recall:ratio(0,scoredRefs)}};
+    }):null;
+    return {eligibleTracks:eligible.length,excludedKnownTracks:known.length-eligible.length,scoredTracks:scored.length,missingEvidenceTracks:eligible.length-scored.length,coverage:ratio(scored.length,eligible.length),referenceEvents:refs,scoredReferenceEvents:scoredRefs,scoredNoDropTracks:negatives.length,noDropSpecificity:ratio(negatives.filter(t=>!evidence.get(t.sha256).length).length,negatives.length),metrics};
+  }
   function summarize(list){
     const known=list.filter(t=>t.labelStatus!=="unknown"), scored=known.filter(t=>evidence.has(t.sha256)), noDrop=scored.filter(t=>t.labelStatus==="no-drop"),refs=known.reduce((s,t)=>s+t.drops.length,0),scoredRefs=scored.reduce((s,t)=>s+t.drops.length,0);
     const rangeCount=t=>t.dropOnsetRanges?.filter(x=>x!==null).length??0;
@@ -65,11 +107,11 @@ function evaluateDrops(manifest, exports) {
       for(const t of scored){const z=useRanges?matchEventRanges(evidence.get(t.sha256),rangesByTrack.get(t.sha256),toleranceSec):matchEvents(evidence.get(t.sha256),t.drops,toleranceSec);tp+=z.tp;fp+=z.fp;fn+=z.fn;signedErrorsSec.push(...z.signedErrorsSec);}
       return {toleranceSec,tp,fp,fn,precision:ratio(tp,tp+fp),recall:ratio(tp,tp+fn),f1:ratio(2*tp,2*tp+fp+fn),recallIncludingMissing:ratio(tp,refs),falsePositivesPerScoredTrack:ratio(fp,scored.length),signedErrorsSec,meanAbsoluteErrorSec:ratio(signedErrorsSec.reduce((s,x)=>s+Math.abs(x),0),tp),noPredictionBaseline:{tp:0,fp:0,fn:scoredRefs,recall:ratio(0,scoredRefs)}};
     });
-    return {testTracks:list.length,knownTracks:known.length,unknownTracks:list.length-known.length,missingEvidenceTracks:list.filter(t=>!evidence.has(t.sha256)).length,scoredTracks:scored.length,coverage:ratio(scored.length,known.length),referenceEvents:refs,scoredReferenceEvents:scoredRefs,noDropTracks:known.filter(t=>t.labelStatus==="no-drop").length,scoredNoDropTracks:noDrop.length,noDropSpecificity:ratio(noDrop.filter(t=>!evidence.get(t.sha256).length).length,noDrop.length),metrics:metrics(false),rangeReferenceEvents,scoredRangeReferenceEvents:scored.reduce((s,t)=>s+rangeCount(t),0),rangeReferenceTracks:known.filter(t=>rangeCount(t)>0).length,intervalMetrics:rangeReferenceEvents?metrics(true):null};
+    return {testTracks:list.length,knownTracks:known.length,unknownTracks:list.length-known.length,missingEvidenceTracks:list.filter(t=>!evidence.has(t.sha256)).length,scoredTracks:scored.length,coverage:ratio(scored.length,known.length),referenceEvents:refs,scoredReferenceEvents:scoredRefs,noDropTracks:known.filter(t=>t.labelStatus==="no-drop").length,scoredNoDropTracks:noDrop.length,noDropSpecificity:ratio(noDrop.filter(t=>!evidence.get(t.sha256).length).length,noDrop.length),metrics:metrics(false),musicalTiming:summarizeMusical(known),rangeReferenceEvents,scoredRangeReferenceEvents:scored.reduce((s,t)=>s+rangeCount(t),0),rangeReferenceTracks:known.filter(t=>rangeCount(t)>0).length,intervalMetrics:rangeReferenceEvents?metrics(true):null};
   }
   const test=manifest.tracks.filter(t=>t.split==="test");
   if(!test.length)fail("No test tracks in manifest");
   const genres=[...new Set(test.map(t=>t.genre))].sort();
-  return {schemaVersion:1,corpusKind:manifest.corpusKind,referenceRevision:manifest.referenceRevision,declaredModelCommit:manifest.modelCommit,method:"maximum-cardinality one-to-one point matching, minimum total absolute timing error; no manual edits",limitations:["Model commit and reference rights/annotator independence are operator declarations, not cryptographically authenticated.","Missing evidence is abstention; no-drop specificity is conditional on available evidence.","Interval metrics use preregistered accepted ranges where supplied and point fallback elsewhere; errors are signed distances to accepted ranges. No beat/bar tolerances, confidence intervals, or crowd-response inference."],overall:summarize(test),byGenre:genres.map(genre=>({genre,...summarize(test.filter(t=>t.genre===genre))}))};
+  return {schemaVersion:1,corpusKind:manifest.corpusKind,referenceRevision:manifest.referenceRevision,declaredModelCommit:manifest.modelCommit,method:"maximum-cardinality one-to-one point matching, minimum total absolute timing error; no manual edits",limitations:["Model commit and reference rights/annotator independence are operator declarations, not cryptographically authenticated.","Missing evidence is abstention; no-drop specificity is conditional on available evidence.","Interval metrics use preregistered accepted ranges where supplied and point fallback elsewhere; errors are signed distances to accepted ranges. Musical timing uses independent full-source beat maps with a fixed adjudicated meter, point references only; missing or ambiguous grids are excluded explicitly. No confidence intervals or crowd-response inference."],overall:summarize(test),byGenre:genres.map(genre=>({genre,...summarize(test.filter(t=>t.genre===genre))}))};
 }
 export {matchEvents,matchEventRanges,evaluateDrops};
