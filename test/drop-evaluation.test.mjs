@@ -107,3 +107,17 @@ test("cluster bootstrap connects recording families and collaborating artists, r
   const perfect=evaluateDrops(manifest,tracks.filter(t=>t.labelStatus!=="unknown").map(t=>ev(t,[5]))).uncertainty;
   assert.equal(perfect.metrics.recall.estimate,1); assert.equal(perfect.metrics.recall.status,"degenerate"); assert.equal(perfect.metrics.recall.lower,null);
 });
+
+test("build revision is required for real evidence and explicitly accounted for in synthetic evidence",()=>{
+  const modelCommit="a".repeat(40), t={sha256:"b".repeat(64),recordingFamily:"r",artistGroups:["a"],genre:"DnB",rights:"synthetic fixture",annotationRevision:"v1",split:"test",durationSec:20,analysisSampleRateHz:22050,labelStatus:"drops",drops:[5],annotators:["x","y"]};
+  const m={schemaVersion:1,referenceRevision:"v1",modelCommit,corpusKind:"synthetic",tracks:[t]};
+  const e={schemaVersion:2,source:{sha256:t.sha256,durationSec:20,analysisSampleRateHz:22050},defaultBaseline:{kind:"automatic-default-settings-no-manual-edits",drops:[{timeSec:5,source:"candidate"}]}};
+  assert.deepEqual(evaluateDrops(m,[e]).buildProvenance,{matchingExports:0,unpinnedSyntheticExports:1});
+  assert.deepEqual(evaluateDrops(m,[{...e,buildRevision:null}]).buildProvenance,{matchingExports:0,unpinnedSyntheticExports:1});
+  assert.deepEqual(evaluateDrops(m,[{...e,buildRevision:modelCommit}]).buildProvenance,{matchingExports:1,unpinnedSyntheticExports:0});
+  const real={...m,corpusKind:"real-audio"}; // Contract fixture only, not real audio.
+  for(const buildRevision of [undefined,null,"c".repeat(40),"invalid",42,["a".repeat(40)]])assert.throws(()=>evaluateDrops(real,[{...e,buildRevision}]),/build revision/i);
+  assert.throws(()=>evaluateDrops(m,[{...e,buildRevision:"c".repeat(40)}]),/build revision/i);
+  assert.equal(evaluateDrops(real,[{...e,buildRevision:modelCommit}]).overall.metrics[0].tp,1);
+  assert.deepEqual(evaluateDrops(real,[]).buildProvenance,{matchingExports:0,unpinnedSyntheticExports:0});
+});

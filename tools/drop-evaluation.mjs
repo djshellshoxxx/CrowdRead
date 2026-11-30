@@ -124,9 +124,18 @@ function evaluateDrops(manifest, exports) {
     tracks.set(t.sha256,t);
   }
   const evidence=new Map();
+  let matchingExports=0,unpinnedSyntheticExports=0;
   for(const e of exports){
     const s=e?.source,t=tracks.get(s?.sha256),b=e?.defaultBaseline;
     if(e?.schemaVersion!==2||!t||t.split!=="test"||evidence.has(t.sha256)||!Number.isFinite(s.durationSec)||Math.abs(s.durationSec-t.durationSec)>.02||s.analysisSampleRateHz!==t.analysisSampleRateHz||b?.kind!=="automatic-default-settings-no-manual-edits"||!Array.isArray(b.drops)||b.drops.length>512||!b.drops.every(d=>d?.source==="candidate")||!validTimes(b.drops.map(d=>d.timeSec),t.durationSec))fail("Invalid, duplicate or mismatched test evidence");
+    const revision=e.buildRevision;
+    if(revision===undefined||revision===null){
+      if(manifest.corpusKind!=="synthetic")fail("Real-audio evidence requires matching build revision");
+      unpinnedSyntheticExports++;
+    }else{
+      if(typeof revision!=="string"||!(/^[a-f0-9]{40}$/.test(revision))||revision!==manifest.modelCommit)fail("Invalid or mismatched build revision");
+      matchingExports++;
+    }
     evidence.set(t.sha256,b.drops.map(d=>d.timeSec));
   }
   const ratio=(a,b)=>b?a/b:null;
@@ -163,6 +172,6 @@ function evaluateDrops(manifest, exports) {
   const test=manifest.tracks.filter(t=>t.split==="test");
   if(!test.length)fail("No test tracks in manifest");
   const genres=[...new Set(test.map(t=>t.genre))].sort();
-  return {schemaVersion:1,corpusKind:manifest.corpusKind,referenceRevision:manifest.referenceRevision,declaredModelCommit:manifest.modelCommit,method:"maximum-cardinality one-to-one point matching, minimum total absolute timing error; no manual edits",limitations:["Model commit and reference rights/annotator independence are operator declarations, not cryptographically authenticated.","Missing evidence is abstention; no-drop specificity is conditional on available evidence.","Interval metrics use preregistered accepted ranges where supplied and point fallback elsewhere; errors are signed distances to accepted ranges. Musical timing uses independent full-source beat maps with a fixed adjudicated meter, point references only; missing or ambiguous grids are excluded explicitly. Exploratory overall 1-second cluster bootstrap intervals are conditional on corpus and declared grouping; not individual predictions or crowd-response inference."],overall:summarize(test),uncertainty:clusterUncertainty(test,evidence),byGenre:genres.map(genre=>({genre,...summarize(test.filter(t=>t.genre===genre))}))};
+  return {schemaVersion:1,corpusKind:manifest.corpusKind,referenceRevision:manifest.referenceRevision,declaredModelCommit:manifest.modelCommit,buildProvenance:{matchingExports,unpinnedSyntheticExports},method:"maximum-cardinality one-to-one point matching, minimum total absolute timing error; no manual edits",limitations:["Matching export revision is a provenance check, not cryptographic authentication; reference rights/annotator independence remain operator declarations.","Missing evidence is abstention; no-drop specificity is conditional on available evidence.","Interval metrics use preregistered accepted ranges where supplied and point fallback elsewhere; errors are signed distances to accepted ranges. Musical timing uses independent full-source beat maps with a fixed adjudicated meter, point references only; missing or ambiguous grids are excluded explicitly. Exploratory overall 1-second cluster bootstrap intervals are conditional on corpus and declared grouping; not individual predictions or crowd-response inference."],overall:summarize(test),uncertainty:clusterUncertainty(test,evidence),byGenre:genres.map(genre=>({genre,...summarize(test.filter(t=>t.genre===genre))}))};
 }
 export {matchEvents,matchEventRanges,evaluateDrops};

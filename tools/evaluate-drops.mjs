@@ -54,7 +54,7 @@ for (const path of paths) {
   remaining -= file.byteLength;
   const v = file.value;
   // Keep only fields used for scoring, not potentially large feature arrays.
-  evidence.push({schemaVersion:v?.schemaVersion, source:v?.source,
+  evidence.push({schemaVersion:v?.schemaVersion, buildRevision:v?.buildRevision, source:v?.source,
     defaultBaseline:{kind:v?.defaultBaseline?.kind,drops:v?.defaultBaseline?.drops}});
   receipts.push({sourceSha256:v?.source?.sha256, exportSha256:file.sha256, byteLength:file.byteLength});
 }

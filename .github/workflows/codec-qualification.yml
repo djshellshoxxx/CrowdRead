@@ -2,10 +2,10 @@ name: Native codec qualification
 on:
   workflow_dispatch:
   pull_request:
-    paths: ['src/**','tools/browser-codecs.mjs','index.html','package.json','vite.config.ts','.github/workflows/codec-qualification.yml']
+    paths: ['src/**','tools/browser-codecs.mjs','index.html','package.json','vite.config.ts', 'tools/build-revision.mjs', 'tools/build-revision.d.mts','.github/workflows/codec-qualification.yml']
   push:
     branches: [main]
-    paths: ['src/**','tools/browser-codecs.mjs','index.html','package.json','vite.config.ts','.github/workflows/codec-qualification.yml']
+    paths: ['src/**','tools/browser-codecs.mjs','index.html','package.json','vite.config.ts', 'tools/build-revision.mjs', 'tools/build-revision.d.mts','.github/workflows/codec-qualification.yml']
 permissions:
   contents: read
 jobs:
@@ -22,7 +22,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-audit --no-fund
+      - run: npm install --package-lock=false --no-audit --no-fund
+      - name: Require clean source checkout before build
+        run: |
+          git status --short
+          test -z "$(git status --porcelain --untracked-files=normal)"
       - run: npm run build
       - run: npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.56.1
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg

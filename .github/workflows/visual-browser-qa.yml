@@ -2,9 +2,9 @@ name: Visual browser QA
 on:
   push:
     branches: [main]
-    paths: ['index.html', 'src/**', 'visual-lab/**', 'tools/browser-smoke.mjs', 'docs/research/**', 'package.json', 'vite.config.ts', '.github/workflows/visual-browser-qa.yml']
+    paths: ['index.html', 'src/**', 'visual-lab/**', 'tools/browser-smoke.mjs', 'docs/research/**', 'package.json', 'vite.config.ts', 'tools/build-revision.mjs', 'tools/build-revision.d.mts', '.github/workflows/visual-browser-qa.yml']
   pull_request:
-    paths: ['index.html', 'src/**', 'visual-lab/**', 'tools/browser-smoke.mjs', 'docs/research/**', 'package.json', 'vite.config.ts', '.github/workflows/visual-browser-qa.yml']
+    paths: ['index.html', 'src/**', 'visual-lab/**', 'tools/browser-smoke.mjs', 'docs/research/**', 'package.json', 'vite.config.ts', 'tools/build-revision.mjs', 'tools/build-revision.d.mts', '.github/workflows/visual-browser-qa.yml']
 permissions:
   contents: read
 jobs:
@@ -16,8 +16,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-audit --no-fund
+      - run: npm install --package-lock=false --no-audit --no-fund
       - run: npm test
+      - name: Require clean source checkout before build
+        run: |
+          git status --short
+          test -z "$(git status --porcelain --untracked-files=normal)"
       - run: npm run build
       - run: npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.56.1
       - run: npx playwright install chromium
