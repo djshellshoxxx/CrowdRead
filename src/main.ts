@@ -50,7 +50,7 @@ async function load(file:File){
       if(data.kind==="wave"){visuals.setWave(data.peaks);status.textContent=en.wave;workspace.setStage("features");return;}
       if(data.kind==="progress"){status.textContent=en.features(Math.round(data.progress*100));workspace.setStage("features",undefined,data.progress);return;}
       if(data.kind==="overview"){visuals.setOverview(data.overview,file.name,hash);techniques.setOverview(data.overview.duration);status.textContent=en.estimating;workspace.setStage("estimating");return;}
-      if(data.kind==="structure"){structurePanel.setFeatures(data.frames,data.rhythmChannel);return;}
+      if(data.kind==="structure"){structurePanel.setFeatures(data.frames,data.rhythmChannel,{sha256:hash,analysisSampleRateHz:buffer.sampleRate});return;}
       if(data.kind==="techniques"){techniques.setCandidates(data.events);return;}
       if(data.kind==="error"){status.textContent=en.error(data.message);workspace.setStage("failed");retry.disabled=false;finish();return;}
       tempo.textContent=data.analysis.tempo.length?data.analysis.tempo.map((p,i)=>(i?en.alternative:en.primary)+p.bpm.toFixed(1)).join("\n"):en.unknownTempo;

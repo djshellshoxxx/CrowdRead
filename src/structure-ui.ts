@@ -8,6 +8,7 @@ const fmt=(n:number|null)=>n===null?"unknown":n.toFixed(2);
 export function createStructurePanel(){
  const canvas=el<HTMLCanvasElement>("structure-chart"),time=el<HTMLInputElement>("structure-time"),readout=el("structure-readout"),status=el("structure-status"),dropRows=el("structure-drops"),segmentRows=el("structure-segments"),add=el<HTMLButtonElement>("structure-add"),resetBtn=el<HTMLButtonElement>("structure-reset"),save=el<HTMLButtonElement>("structure-export"),settingBox=el("structure-settings");
  let frames:StructureFrame[]=[],channel=0,result:StructureResult|null=null;
+ let source:{sha256:string|null;analysisSampleRateHz:number}|null=null;
  const manual=new Set<number>(),excluded=new Set<number>(),controls:Record<string,HTMLInputElement>={};
  for(const [key,def] of Object.entries(PARAMS)){const label=make("label",def.label);const input=make("input");input.type="number";input.min=String(def.min);input.max=String(def.max);input.step=String(def.step);input.value=String(def.value);input.id="structure-param-"+key;label.htmlFor=input.id;label.append(input);settingBox.append(label);controls[key]=input;input.addEventListener("change",refresh);}
  const options=()=>({...Object.fromEntries(Object.entries(controls).map(([key,input])=>[key,input.valueAsNumber])),manualDrops:[...manual],excludedDrops:[...excluded]});
@@ -41,9 +42,9 @@ export function createStructurePanel(){
  time.addEventListener("input",()=>{read();draw();});
  add.addEventListener("click",()=>{if(!frames.length)return;const i=Math.min(frames.length-1,Math.max(0,Math.floor(time.valueAsNumber)));manual.add(i);excluded.delete(i);refresh();});
  resetBtn.addEventListener("click",()=>{manual.clear();excluded.clear();for(const [k,d] of Object.entries(PARAMS))controls[k].value=String(d.value);refresh();});
- save.addEventListener("click",()=>{if(!result)return;const data={schemaVersion:1,rhythmChannel:channel,manualDrops:[...manual],excludedDrops:[...excluded],features:frames,...result};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=make("a");a.href=url;a.download="crowdread-structure.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+ save.addEventListener("click",()=>{if(!result)return;const data={schemaVersion:2,rhythmChannel:channel,manualDrops:[...manual],excludedDrops:[...excluded],features:frames,...result,source:source?{...source,durationSec:frames.at(-1)?.end??0}:null,defaultBaseline:{kind:"automatic-default-settings-no-manual-edits",...structure(frames)}};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=make("a");a.href=url;a.download="crowdread-structure.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
  if(typeof ResizeObserver!=="undefined")new ResizeObserver(draw).observe(canvas);else window.addEventListener("resize",draw);
  window.addEventListener("crowdread:theme",draw);
  draw();
- return {reset(){frames=[];result=null;manual.clear();excluded.clear();time.value="0";time.max="0";time.disabled=true;add.disabled=true;resetBtn.disabled=true;refresh();},setFeatures(value:StructureFrame[],rhythmChannel:number){frames=value;channel=rhythmChannel;manual.clear();excluded.clear();time.max=String(Math.max(0,frames.length-1));time.value="0";time.disabled=false;add.disabled=false;resetBtn.disabled=false;refresh();}};
+ return {reset(){frames=[];result=null;source=null;manual.clear();excluded.clear();time.value="0";time.max="0";time.disabled=true;add.disabled=true;resetBtn.disabled=true;refresh();},setFeatures(value:StructureFrame[],rhythmChannel:number,identity:{sha256:string|null;analysisSampleRateHz:number}){frames=value;channel=rhythmChannel;source={...identity};manual.clear();excluded.clear();time.max=String(Math.max(0,frames.length-1));time.value="0";time.disabled=false;add.disabled=false;resetBtn.disabled=false;refresh();}};
 }
