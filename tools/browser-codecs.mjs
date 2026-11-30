@@ -86,6 +86,9 @@ try{
     assert.match(item.status,/^Analysis complete/);
     assert.equal(await page.locator("#analysis-progress").getAttribute("value"),"100");
     item.app="analyzed";
+    const expectedHint=id.startsWith("wav")?(id==="wavfloat"?"WAV / IEEE float":"WAV / PCM"):id.startsWith("mp3")?"MPEG audio / MP3":id.startsWith("flac")?"FLAC / FLAC":id==="opus"?"Ogg / Opus":"Ogg / Vorbis";
+    item.headerHint=await page.locator("#duration").innerText();
+    assert.ok(item.headerHint.includes("Header hint: "+expectedHint),id+" "+item.headerHint);
     const preview=await page.locator("#preview").evaluate(async el=>{
      if(el.readyState<1&&!el.error)await new Promise(resolve=>{const timer=setTimeout(resolve,5000);for(const event of ["loadedmetadata","error"])el.addEventListener(event,()=>{clearTimeout(timer);resolve();},{once:true});});
      if(el.error||!Number.isFinite(el.duration))return {error:el.error?.message||"metadata unavailable"};
@@ -112,6 +115,8 @@ try{
  await bad.locator("#file").setInputFiles({name:"bad.mp3",mimeType:"audio/mpeg",buffer:Buffer.from("not an audio file")});
  await bad.waitForFunction(()=>document.querySelector("#status").textContent.startsWith("Unable to analyse file"),{},{timeout:30000});
  report.corruptInput=await bad.locator("#status").innerText();
+ assert.match(report.corruptInput,/Header hint: Unidentified format/);
+ assert.match(report.corruptInput,/trusted offline audio editor/);
  await bad.close();assert.deepEqual(external,[]);
  report.externalRequests=external.length;
  report.nativeFixtureGate=results.every(r=>r.app==="analyzed"&&r.preview==="seeked"&&r.relink==="rendered"&&!r.failure);

@@ -1,3 +1,4 @@
+import {inspectAudioHeader,formatHint,conversionGuidance} from "./audio-format.mjs";
 import {sourceHash} from "./source-identity.mjs";
 import type { Reply, Request } from "./analysis.worker";
 import { createVisuals } from "./visuals.js";
@@ -21,17 +22,21 @@ async function load(file:File){
   if(!file.size||file.size>MAX_BYTES){status.textContent=en.invalidFile;workspace.setStage("failed",file.name);return;}
   lastFile=file;workspace.setStage("decoding",file.name);
   cancel.disabled=false;input.disabled=true;decoding=true;status.textContent=en.decoding(file.name);
+  let hint="Unidentified format", decodeAttempted=false, decoded=false;
   try {
     const offline=new OfflineAudioContext(1,1,22050);
     const bytes=await file.arrayBuffer();
     if(run!==epoch)return;
+    hint=formatHint(inspectAudioHeader(bytes));
     const hash=await sourceHash(bytes);
     if(run!==epoch)return;
+    decodeAttempted=true;
     const buffer=await offline.decodeAudioData(bytes);
+    decoded=true;
     if(run!==epoch)return;
     if(!Number.isFinite(buffer.duration)||buffer.duration<=0||buffer.duration>MAX_SECONDS||buffer.numberOfChannels>8||buffer.length*buffer.numberOfChannels>MAX_DECODED)throw new Error(en.limit);
     const channels=Array.from({length:buffer.numberOfChannels},(_,ch)=>buffer.getChannelData(ch).slice());
-    duration.textContent="Duration "+Math.floor(buffer.duration/60)+":"+String(Math.floor(buffer.duration%60)).padStart(2,"0")+" • "+buffer.sampleRate+" Hz analysis • "+buffer.numberOfChannels+" channels";
+    duration.textContent="Duration "+Math.floor(buffer.duration/60)+":"+String(Math.floor(buffer.duration%60)).padStart(2,"0")+" • "+buffer.sampleRate+" Hz analysis • "+buffer.numberOfChannels+" channels • Header hint: "+hint;
     visuals.setMedia(file);
     const local=new Worker(new URL("./analysis.worker.ts",import.meta.url),{type:"module"});worker=local;
     const finish=()=>{local.terminate();if(worker===local)worker=undefined;};
@@ -50,7 +55,7 @@ async function load(file:File){
     local.onerror=()=>{if(run===epoch){status.textContent=en.workerError;workspace.setStage("failed");retry.disabled=false;}finish();};
     status.textContent=en.analyzing;workspace.setStage("features");const message:Request={channels,sampleRate:buffer.sampleRate};local.postMessage(message,channels.map(ch=>ch.buffer as ArrayBuffer));
   } catch(e) {
-    if(run===epoch){worker?.terminate();worker=undefined;visuals.reset();techniques.reset();structurePanel.reset();duration.textContent=en.duration;status.textContent=en.unable(e instanceof Error?e.message:en.unsupported);workspace.setStage("failed");retry.disabled=false;}
+    if(run===epoch){worker?.terminate();worker=undefined;visuals.reset();techniques.reset();structurePanel.reset();duration.textContent=en.duration;status.textContent=en.unable((e instanceof Error?e.message:en.unsupported)+(decodeAttempted&&!decoded?" • Header hint: "+hint+". "+conversionGuidance:""));workspace.setStage("failed");retry.disabled=false;}
   } finally {decoding=false;input.disabled=false;}
 }
 input.addEventListener("change",()=>{const file=input.files?.[0];if(file&&!decoding)void load(file);});
