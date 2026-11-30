@@ -55,6 +55,57 @@ function referenceGrid(t) {
     return x.beat+(time-x.timeSec)/(y.timeSec-x.timeSec)*(y.beat-x.beat)-a[0].beat;
   }};
 }
+
+// Resample connected recording/artist components, never individual events or tracks.
+// Unknown rows can connect known rows; only known rows contribute denominators.
+function clusterUncertainty(test,evidence) {
+  const rows=[...test].sort((a,b)=>a.sha256<b.sha256?-1:a.sha256>b.sha256?1:0);
+  const parent=rows.map((_,i)=>i);
+  function root(i){while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i];}return i;}
+  const families=new Map(),artists=new Map();
+  for(let i=0;i<rows.length;i++)for(const [map,keys] of [[families,[rows[i].recordingFamily]],[artists,rows[i].artistGroups]])for(const key of keys){
+    if(map.has(key)){const a=root(i),b=root(map.get(key));if(a!==b)parent[Math.max(a,b)]=Math.min(a,b);}
+    else map.set(key,i);
+  }
+  const counts=new Map();let knownTracks=0;
+  for(let i=0;i<rows.length;i++){
+    const t=rows[i];if(t.labelStatus==="unknown")continue;knownTracks++;
+    const k=root(i),v=counts.get(k)??Array(8).fill(0);counts.set(k,v);
+    v[0]++;v[1]+=t.drops.length;
+    if(!evidence.has(t.sha256))continue;
+    const p=evidence.get(t.sha256),z=matchEvents(p,t.drops,1);
+    v[2]++;v[3]+=z.tp;v[4]+=z.fp;v[5]+=z.fn;
+    if(t.labelStatus==="no-drop"){v[6]++;if(!p.length)v[7]++;}
+  }
+  const components=[...counts.values()],clusters=components.length,resamples=1000,minClusters=10;
+  const definitions={
+    coverage:v=>[v[2],v[0]],precision:v=>[v[3],v[3]+v[4]],recall:v=>[v[3],v[3]+v[5]],
+    f1:v=>[2*v[3],2*v[3]+v[4]+v[5]],recallIncludingMissing:v=>[v[3],v[1]],noDropSpecificity:v=>[v[7],v[6]]
+  };
+  const total=Array(8).fill(0);for(const v of components)for(let j=0;j<8;j++)total[j]+=v[j];
+  const metrics={},samples={};
+  for(const [name,fn] of Object.entries(definitions)){
+    const [n,d]=fn(total),contributingClusters=components.filter(v=>fn(v)[1]>0).length;
+    metrics[name]={estimate:d?n/d:null,lower:null,upper:null,contributingClusters,validResamples:0,status:!d?"undefined":contributingClusters<minClusters?"insufficient-clusters":"pending"};
+    if(metrics[name].status==="pending")samples[name]=[];
+  }
+  // Fixed seed; canonical row order makes receipts independent of input order.
+  let seed=0x43524452;const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  if(Object.keys(samples).length)for(let b=0;b<resamples;b++){
+    const sum=Array(8).fill(0);
+    for(let i=0;i<clusters;i++){const v=components[Math.floor(rnd()*clusters)];for(let j=0;j<8;j++)sum[j]+=v[j];}
+    for(const [name,values] of Object.entries(samples)){const [n,d]=definitions[name](sum);if(d)values.push(n/d);}
+  }
+  for(const [name,values] of Object.entries(samples)){
+    const m=metrics[name];m.validResamples=values.length;
+    if(values.length<.95*resamples){m.status="insufficient-valid-resamples";continue;}
+    values.sort((a,b)=>a-b);
+    if(values[0]===values[values.length-1]){m.status="degenerate";continue;}
+    m.lower=values[Math.floor(.025*(values.length-1))];m.upper=values[Math.ceil(.975*(values.length-1))];m.status="exploratory";
+  }
+  return {method:"connected-component percentile cluster bootstrap",scope:"overall strict point metrics at 1 second",confidenceLevel:.95,seed:0x43524452,resamples,minClusters,clusters,knownTracks,metrics};
+}
+
 function evaluateDrops(manifest, exports) {
   const fail=message=>{throw new Error(message);};
   const nonempty=v=>typeof v==="string"&&v.trim().length>0&&v.length<=512;
@@ -112,6 +163,6 @@ function evaluateDrops(manifest, exports) {
   const test=manifest.tracks.filter(t=>t.split==="test");
   if(!test.length)fail("No test tracks in manifest");
   const genres=[...new Set(test.map(t=>t.genre))].sort();
-  return {schemaVersion:1,corpusKind:manifest.corpusKind,referenceRevision:manifest.referenceRevision,declaredModelCommit:manifest.modelCommit,method:"maximum-cardinality one-to-one point matching, minimum total absolute timing error; no manual edits",limitations:["Model commit and reference rights/annotator independence are operator declarations, not cryptographically authenticated.","Missing evidence is abstention; no-drop specificity is conditional on available evidence.","Interval metrics use preregistered accepted ranges where supplied and point fallback elsewhere; errors are signed distances to accepted ranges. Musical timing uses independent full-source beat maps with a fixed adjudicated meter, point references only; missing or ambiguous grids are excluded explicitly. No confidence intervals or crowd-response inference."],overall:summarize(test),byGenre:genres.map(genre=>({genre,...summarize(test.filter(t=>t.genre===genre))}))};
+  return {schemaVersion:1,corpusKind:manifest.corpusKind,referenceRevision:manifest.referenceRevision,declaredModelCommit:manifest.modelCommit,method:"maximum-cardinality one-to-one point matching, minimum total absolute timing error; no manual edits",limitations:["Model commit and reference rights/annotator independence are operator declarations, not cryptographically authenticated.","Missing evidence is abstention; no-drop specificity is conditional on available evidence.","Interval metrics use preregistered accepted ranges where supplied and point fallback elsewhere; errors are signed distances to accepted ranges. Musical timing uses independent full-source beat maps with a fixed adjudicated meter, point references only; missing or ambiguous grids are excluded explicitly. Exploratory overall 1-second cluster bootstrap intervals are conditional on corpus and declared grouping; not individual predictions or crowd-response inference."],overall:summarize(test),uncertainty:clusterUncertainty(test,evidence),byGenre:genres.map(genre=>({genre,...summarize(test.filter(t=>t.genre===genre))}))};
 }
 export {matchEvents,matchEventRanges,evaluateDrops};
