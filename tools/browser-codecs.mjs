@@ -271,6 +271,9 @@ try{
   await cuePage.locator("#structure-export").click();
   const evidence=JSON.parse(await cuePage.evaluate(()=>window.__qaReadStructureBlob()));
   assert.equal(evidence.schemaVersion,2);
+  const head=spawnSync("git",["rev-parse","--verify","HEAD"],{encoding:"utf8"});
+  assert.equal(head.status,0);
+  assert.equal(evidence.buildRevision,head.stdout.trim(),"Structure export must identify the exact checked-out build");
   assert.deepEqual(evidence.source,{sha256:createHash("sha256").update(file.buffer).digest("hex"),analysisSampleRateHz:22050,durationSec:4});
   assert.equal(evidence.defaultBaseline.kind,"automatic-default-settings-no-manual-edits");
   assert.ok(evidence.defaultBaseline.drops.every(d=>d.source==="candidate"));
@@ -281,7 +284,7 @@ try{
   await cuePage.locator("#structure-reset").click();
   await cuePage.locator("#plan-add").click();
  }
- report.structureEvidenceExport={sourceHash:true,sourceReplacement:true,manualSeparatedFromDefault:true,noFilename:true};
+ report.structureEvidenceExport={sourceHash:true,sourceReplacement:true,manualSeparatedFromDefault:true,noFilename:true,exactBuildRevision:true};
  await cuePage.waitForFunction(()=>document.querySelector("#preview").readyState>=1);
  await cuePage.locator("#visual-time").evaluate(el=>{el.value="1.25";el.dispatchEvent(new Event("input",{bubbles:true}));});
  await cuePage.waitForFunction(()=>{const p=document.querySelector("#preview");return !p.seeking&&Math.abs(p.currentTime-1.25)<.05;});

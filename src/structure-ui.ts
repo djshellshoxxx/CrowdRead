@@ -5,6 +5,7 @@ const make=<K extends keyof HTMLElementTagNameMap>(tag:K,text?:string)=>{const n
 const button=(label:string,action:()=>void)=>{const b=make("button",label);b.type="button";b.addEventListener("click",action);return b;};
 const row=(values:string[])=>{const r=make("tr");for(const v of values)r.append(make("td",v));return r;};
 const fmt=(n:number|null)=>n===null?"unknown":n.toFixed(2);
+declare const __CROWDREAD_BUILD_REVISION__: string|null;
 export function createStructurePanel(){
  const canvas=el<HTMLCanvasElement>("structure-chart"),time=el<HTMLInputElement>("structure-time"),readout=el("structure-readout"),status=el("structure-status"),dropRows=el("structure-drops"),segmentRows=el("structure-segments"),add=el<HTMLButtonElement>("structure-add"),resetBtn=el<HTMLButtonElement>("structure-reset"),save=el<HTMLButtonElement>("structure-export"),settingBox=el("structure-settings");
  let frames:StructureFrame[]=[],channel=0,result:StructureResult|null=null;
@@ -42,7 +43,7 @@ export function createStructurePanel(){
  time.addEventListener("input",()=>{read();draw();});
  add.addEventListener("click",()=>{if(!frames.length)return;const i=Math.min(frames.length-1,Math.max(0,Math.floor(time.valueAsNumber)));manual.add(i);excluded.delete(i);refresh();});
  resetBtn.addEventListener("click",()=>{manual.clear();excluded.clear();for(const [k,d] of Object.entries(PARAMS))controls[k].value=String(d.value);refresh();});
- save.addEventListener("click",()=>{if(!result)return;const data={schemaVersion:2,rhythmChannel:channel,manualDrops:[...manual],excludedDrops:[...excluded],features:frames,...result,source:source?{...source,durationSec:frames.at(-1)?.end??0}:null,defaultBaseline:{kind:"automatic-default-settings-no-manual-edits",...structure(frames)}};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=make("a");a.href=url;a.download="crowdread-structure.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+ save.addEventListener("click",()=>{if(!result)return;const data={schemaVersion:2,buildRevision:__CROWDREAD_BUILD_REVISION__,rhythmChannel:channel,manualDrops:[...manual],excludedDrops:[...excluded],features:frames,...result,source:source?{...source,durationSec:frames.at(-1)?.end??0}:null,defaultBaseline:{kind:"automatic-default-settings-no-manual-edits",...structure(frames)}};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=make("a");a.href=url;a.download="crowdread-structure.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
  if(typeof ResizeObserver!=="undefined")new ResizeObserver(draw).observe(canvas);else window.addEventListener("resize",draw);
  window.addEventListener("crowdread:theme",draw);
  draw();

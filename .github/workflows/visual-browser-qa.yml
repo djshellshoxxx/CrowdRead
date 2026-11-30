@@ -2,9 +2,9 @@ name: Visual browser QA
 on:
   push:
     branches: [main]
-    paths: ['index.html', 'src/**', 'visual-lab/**', 'tools/browser-smoke.mjs', 'docs/research/**', 'package.json', 'vite.config.ts', '.github/workflows/visual-browser-qa.yml']
+    paths: ['index.html', 'src/**', 'visual-lab/**', 'tools/browser-smoke.mjs', 'docs/research/**', 'package.json', 'vite.config.ts', 'tools/build-revision.mjs', 'tools/build-revision.d.mts', '.github/workflows/visual-browser-qa.yml']
   pull_request:
-    paths: ['index.html', 'src/**', 'visual-lab/**', 'tools/browser-smoke.mjs', 'docs/research/**', 'package.json', 'vite.config.ts', '.github/workflows/visual-browser-qa.yml']
+    paths: ['index.html', 'src/**', 'visual-lab/**', 'tools/browser-smoke.mjs', 'docs/research/**', 'package.json', 'vite.config.ts', 'tools/build-revision.mjs', 'tools/build-revision.d.mts', '.github/workflows/visual-browser-qa.yml']
 permissions:
   contents: read
 jobs:

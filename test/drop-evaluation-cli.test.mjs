@@ -40,12 +40,18 @@ test("CLI receipts bind exact manifest and evidence bytes and enforce freeze",()
     writeFileSync(m,real);
     assert.match(run(m,e).stderr,/preregistered/);
     // Deliberately only a synthetic fixture declaring real-audio: no empirical claim.
+    assert.match(run("--manifest-sha256",digest(real),m,e).stderr,/build revision/);
+    writeFileSync(e,JSON.stringify({...data,buildRevision:"c".repeat(40)}));
+    assert.match(run("--manifest-sha256",digest(real),m,e).stderr,/build revision/);
+    const pinned=JSON.stringify({...data,buildRevision:manifest.modelCommit});
+    writeFileSync(e,pinned);
     const frozen=run("--manifest-sha256",digest(real),m,e);
     assert.equal(frozen.status,0,frozen.stderr);
-    writeFileSync(e,ev+"\n");
+    assert.deepEqual(JSON.parse(frozen.stdout).buildProvenance,{matchingExports:1,unpinnedSyntheticExports:0});
+    writeFileSync(e,pinned+"\n");
     const changed=run("--manifest-sha256",digest(real),m,e);
     assert.equal(changed.status,0,changed.stderr);
-    assert.equal(JSON.parse(changed.stdout).inputReceipt.evidence[0].exportSha256,digest(ev+"\n"));
+    assert.equal(JSON.parse(changed.stdout).inputReceipt.evidence[0].exportSha256,digest(pinned+"\n"));
     assert.match(run("--manifest-sha256",digest(real),m,e,e).stderr,/duplicate|bundle/);
     truncateSync(e,64*1024*1024+1);
     assert.match(run("--manifest-sha256",digest(real),m,e).stderr,/byte budget/);
