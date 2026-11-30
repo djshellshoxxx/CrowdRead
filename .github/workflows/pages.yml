@@ -20,8 +20,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-audit --no-fund
+      - run: npm install --package-lock=false --no-audit --no-fund
       - run: npm test
+      - name: Require clean source checkout before build
+        run: |
+          git status --short
+          test -z "$(git status --porcelain --untracked-files=normal)"
       - run: npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
