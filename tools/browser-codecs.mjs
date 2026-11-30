@@ -114,6 +114,45 @@ try{
     const status=await page.locator("#audition-status").innerText();item.relinkEvidence=status;
     if(probe[44100].error){assert.match(status,/^Audition not rendered/);item.relink="unsupported-reported";}
     else{assert.match(status,/Both source SHA-256 hashes match/);assert.ok(await page.locator("#audition-results").isVisible());item.relink="rendered";}
+    if(id==="wav16"){
+     // Deterministically hold the next file read, without replacing native decoding.
+     const hold=()=>page.evaluate(()=>{
+      const original=File.prototype.arrayBuffer;
+      window.__heldAudioRead=false;
+      File.prototype.arrayBuffer=function(){
+       const file=this;File.prototype.arrayBuffer=original;
+       return new Promise((resolve,reject)=>{
+        window.__heldAudioRead=true;
+        window.__releaseAudioRead=()=>original.call(file).then(resolve,reject);
+       });
+      };
+     });
+     const held=()=>page.waitForFunction(()=>window.__heldAudioRead===true);
+     const release=()=>page.evaluate(()=>{window.__releaseAudioRead();});
+     const blocked=/Another local audio job is still running/;
+     await hold();await page.locator("#file").setInputFiles(file);await held();
+     await page.locator("#audition-render").click();
+     assert.match(await page.locator("#audition-status").innerText(),blocked);
+     await page.locator("#cancel").click();
+     await page.locator("#audition-render").click();
+     assert.match(await page.locator("#audition-status").innerText(),blocked);
+     await release();await page.waitForFunction(()=>!document.querySelector("#file").disabled);
+     await page.locator("#audition-render").click();
+     await page.waitForFunction(()=>!document.querySelector("#audition-results").hidden&&document.querySelector("#audition-status").textContent.startsWith("Rendered"));
+     await hold();await page.locator("#audition-render").click();await held();
+     await page.locator("#file").setInputFiles(file);
+     await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Another local audio job"));
+     assert.match(await page.locator("#status").innerText(),blocked);
+     await page.locator("#audition-clear").click();
+     await page.locator("#retry-analysis").click();
+     assert.match(await page.locator("#status").innerText(),blocked);
+     await page.locator("#audition-a").setInputFiles(file);await page.locator("#audition-b").setInputFiles(file);
+     assert.ok(await page.locator("#audition-render").isDisabled());
+     await release();await page.waitForFunction(()=>!document.querySelector("#audition-render").disabled);
+     await page.locator("#retry-analysis").click();
+     await page.waitForFunction(()=>document.querySelector("#status").textContent.startsWith("Analysis complete"));
+     item.sharedJobLease="both directions, cancellation retention, retry recovery";
+    }
    }
    assert.deepEqual(errors,[]);
   }catch(e){item.failure=String(e);process.exitCode=1;}
