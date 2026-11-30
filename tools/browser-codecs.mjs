@@ -117,7 +117,16 @@ try{
  report.corruptInput=await bad.locator("#status").innerText();
  assert.match(report.corruptInput,/Header hint: Unidentified format/);
  assert.match(report.corruptInput,/trusted offline audio editor/);
- await bad.close();assert.deepEqual(external,[]);
+ await bad.close();
+ const oversized=await context.newPage();await oversized.goto(origin+prefix);
+ // Header-only FLAC deliberately declares 721 seconds: reject before native decode.
+ const over=Buffer.alloc(42);over.write("fLaC");over[4]=128;over.writeUInt16BE(34,6);over.writeUInt16BE(48000>>4,18);over[20]=3;over[21]=0x70;over.writeUInt32BE(48000*721,22);
+ await oversized.locator("#file").setInputFiles({name:"oversized.flac",mimeType:"audio/flac",buffer:over});
+ await oversized.waitForFunction(()=>document.querySelector("#status").textContent.startsWith("Unable to analyse file"),{},{timeout:30000});
+ report.predecodeBudget=await oversized.locator("#status").innerText();
+ assert.match(report.predecodeBudget,/Declared FLAC audio exceeds the pre-decode/);
+ assert.doesNotMatch(report.predecodeBudget,/offline audio editor/);
+ await oversized.close();assert.deepEqual(external,[]);
  report.externalRequests=external.length;
  report.nativeFixtureGate=results.every(r=>r.app==="analyzed"&&r.preview==="seeked"&&r.relink==="rendered"&&!r.failure);
  console.log(JSON.stringify(report,null,2));
