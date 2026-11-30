@@ -50,3 +50,13 @@ node tools/evaluate-drops.mjs --pilot-preflight private/manifest.json > private/
 ```
 
 This offline preflight reuses the evaluator's manifest and split-leakage validation, accepts no predictions, emits the exact manifest fingerprint and aggregate counts, and exits 2 for incomplete declared coverage (invalid input throws). Planning minima: 30 total tracks, all five style buckets, at least 10 known test tracks in at least 10 connected artist/recording clusters, at least one reviewed positive and negative, known test representation of each challenge, and 10 declared complete structures across the corpus. These are conservative pilot logistics thresholds, not accuracy claims or a statistically powered study; no fixed split ratio is imposed. Report unknowns, test style coverage and negatives; do not discard difficult or failed recordings. The preflight cannot verify rights, actual audio, label independence, structure completeness or correct model execution. Manually verify these before recording the digest in independent private preregistration; then use the existing frozen-manifest scoring CLI. No actual data is acquired or scored by this tool.
+
+## Stage B local source byte verification
+
+Before freezing or opening predictions, run the declaration preflight above and separately verify every locally available encoded recording:
+
+```sh
+node tools/pilot-source-files.mjs private/manifest.json private/source-paths.json > private/source-receipt.json
+```
+
+Create source-paths.json locally as a JSON object mapping each exact manifest SHA-256 to the trusted local recording path (relative to the mapping file's directory or absolute). Do not use path maps supplied by untrusted parties; only point at recordings you have permission to read. Keep all three files private and outside Git. A report binds the manifest byte digest and reports one row per manifest index (zero-based) with verified, mismatch, unmapped or unreadable status, plus file sizes when readable. Exit 0 means all mapped source bytes match; exit 2 means incomplete/mismatched evidence; exit 1 means invalid input. Hashes are streamed in 1 MiB chunks, with a 2 GiB limit per recording and at most 300 rows. The tool does not decode audio or establish legal rights, label independence, correctness of model execution, timestamp authenticity or empirical qualification. Verify the receipt digest equals the preflight and preregistered digest, keep original rights/annotations separately, and retain failed rows rather than silently excluding recordings.
