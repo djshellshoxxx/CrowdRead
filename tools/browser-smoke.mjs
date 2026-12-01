@@ -173,6 +173,16 @@ try{
   const planDownload=page.waitForEvent("download");await page.locator("#plan-export").click();
   const planReport=JSON.parse(await readFile(await (await planDownload).path(),"utf8"));
   assert.equal(planReport.occurrences.length,2);assert.equal(planReport.durationSec,8);assert.equal(planReport.timelineKind,"planned-source-only");assert.ok(!("frames" in planReport.occurrences[0]));
+  const cueDownload=page.waitForEvent("download");await page.locator("#plan-cues").click();
+  const cue=await cueDownload;assert.equal(cue.suggestedFilename(),"crowdread-cue-sheet.html");
+  const cueText=await readFile(await cue.path(),"utf8");
+  assert.match(cueText,/Anonymized track labels/);assert.ok(!cueText.includes("fixture"));assert.equal(cueText.split("<td>Track 1</td>").length,3);
+  await page.locator("#plan-cue-names").check();
+  assert.match(await page.locator("#plan-cue-privacy").innerText(),/may identify/);
+  const namedCueDownload=page.waitForEvent("download");await page.locator("#plan-cues").click();
+  const namedCue=await readFile(await (await namedCueDownload).path(),"utf8");
+  assert.ok(namedCue.includes("fixture &lt;mix&gt;.wav"));assert.ok(!namedCue.includes("fixture <mix>.wav"));
+  await page.locator("#plan-cue-names").uncheck();
   const projectDownload=page.waitForEvent("download");await page.locator("#plan-save").click();
   const projectPath=await (await projectDownload).path();
   const projectText=await readFile(projectPath,"utf8"),project=JSON.parse(projectText);
@@ -184,7 +194,7 @@ try{
   await page.waitForFunction(()=>document.querySelector("#plan-status").textContent.startsWith("Project not restored"));
   assert.equal(await page.locator("#plan-count").innerText(),"2");
   page.once("dialog",d=>d.accept());await page.locator("#plan-clear").click();
-  assert.equal(await page.locator("#plan-count").innerText(),"0");
+  assert.equal(await page.locator("#plan-count").innerText(),"0");assert.ok(await page.locator("#plan-cues").isDisabled());
   await page.locator("#plan-open").setInputFiles({name:"saved.json",mimeType:"application/json",buffer:Buffer.from(projectText)});
   await page.waitForFunction(()=>document.querySelector("#plan-status").textContent.includes("Project restored"));
   assert.equal(await page.locator("#audition-curve").inputValue(),"equal-power");assert.equal(await page.locator("#audition-deck-0-low").inputValue(),"-12");
