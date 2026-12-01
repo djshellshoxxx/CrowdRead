@@ -183,6 +183,19 @@ try{
   const namedCue=await readFile(await (await namedCueDownload).path(),"utf8");
   assert.ok(namedCue.includes("fixture &lt;mix&gt;.wav"));assert.ok(!namedCue.includes("fixture <mix>.wav"));
   assert.ok(!(await page.locator("#plan-cue-names").isChecked()));
+  // Exercise the downloaded document's real print styles, not just HTML text.
+  const printPage=await context.newPage();
+  try {
+    await printPage.setContent(cueText);
+    assert.match(await printPage.locator(".screen").innerText(),/Turn off browser headers and footers/);
+    await printPage.emulateMedia({media:"print"});
+    assert.ok(await printPage.locator(".screen").isHidden());
+    const ratio=await printPage.locator("thead th:nth-child(2)").evaluate(el=>el.getBoundingClientRect().width/el.closest("table").getBoundingClientRect().width);
+    assert.ok(ratio>=.33&&ratio<=.39,"print track column must reserve room for labels");
+    const pdf=await printPage.pdf({preferCSSPageSize:true,displayHeaderFooter:false});
+    assert.equal(pdf.subarray(0,5).toString(),"%PDF-");
+  }finally{await printPage.close();}
+
   const projectDownload=page.waitForEvent("download");await page.locator("#plan-save").click();
   const projectPath=await (await projectDownload).path();
   const projectText=await readFile(projectPath,"utf8"),project=JSON.parse(projectText);
