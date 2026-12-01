@@ -5,7 +5,7 @@ import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 const validHash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const MAX_AUDIO=2*1024**3;
-async function fingerprint(path,limit){
+export async function fingerprint(path,limit){
   const f=await open(path,constants.O_RDONLY|(constants.O_NONBLOCK??0));
   try{
     const before=await f.stat({bigint:true});
@@ -31,7 +31,7 @@ export async function verifySourceFiles(hashes,mapping,baseDir){
   const verified=rows.filter(r=>r.status==='verified').length;
   return {schemaVersion:1,kind:'pilot-source-byte-verification',verified,total:rows.length,allVerified:verified===rows.length,rows,limitation:'Exact encoded bytes only; not evidence of license, audio decodability, annotation independence or empirical qualification.'};
 }
-async function readJson(path,limit){
+export async function readJson(path,limit){
   const f=await open(path,constants.O_RDONLY|(constants.O_NONBLOCK??0));
   try{const s=await f.stat();if(!s.isFile()||s.size<=0||s.size>limit)throw Error('Invalid JSON input');const b=Buffer.alloc(s.size);let offset=0;while(offset<b.length){const {bytesRead}=await f.read(b,offset,b.length-offset,offset);if(!bytesRead)throw Error('Short read');offset+=bytesRead;}if((await f.stat()).size!==s.size)throw Error('File changed');return {value:JSON.parse(b.toString('utf8')),sha256:createHash('sha256').update(b).digest('hex')};}finally{await f.close();}
 }
