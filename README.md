@@ -1,5 +1,9 @@
 # CrowdRead
 
+<a href="https://djshellshoxxx.github.io/circuitdriftlabs/"><img src="public/cdl-mark.svg" alt="Circuit Drift Labs" width="48" height="48"></a>
+
+[Explore Circuit Drift Labs](https://djshellshoxxx.github.io/circuitdriftlabs/) · [Project index](https://djshellshoxxx.github.io/circuitdriftlabs/#projects)
+
 **A local-first, evidence-informed DJ set planner and musical energy simulator.**
 
 CrowdRead helps DJs explore how track structure, tension and release, transitions, pacing and recovery might shape the experience of a set. Drum & bass is the initial validation domain; other genres require separate evidence and evaluation.
